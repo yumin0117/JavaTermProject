@@ -31,11 +31,19 @@ def image(name,height=350):
 def footer(c,d):
  c.setStrokeColor(colors.HexColor('#E6E4EA'));c.line(50,44,A4[0]-50,44);c.setFont('Korean',8);c.setFillColor(GRAY);c.drawString(50,29,'muse | Java Swing · Oracle JDBC');c.drawRightString(A4[0]-50,29,str(d.page))
 def cover(c,d):
- footer(c,d);c.setFillColor(INK);c.setFont('KoreanBold',15);c.drawString(60,740,'기말 프로젝트 보고서')
- c.setFont('Korean',9);c.setFillColor(GRAY);c.drawString(60,716,'아래 작성란은 직접 입력할 수 있도록 비워 두었습니다.')
- y=650
- for label,height in [('제목',80),('Git Repository 주소',50),('과목명',42),('담당교수명',42),('학과',42),('학년',42),('학번',42),('성명',42)]:
-  c.setFont('KoreanBold',10);c.setFillColor(INK);c.drawString(62,y-15,label);c.setStrokeColor(colors.HexColor('#C6C3CD'));c.line(178,y-height+17,A4[0]-62,y-height+17);y-=height+12
+ c.setFillColor(colors.black);c.setFont('KoreanBold',20)
+ c.drawCentredString(A4[0]/2,640,'[음악 플레이리스트 공유 시스템 보고서]')
+ right=A4[0]-55
+ for i,label in enumerate(['학과명','학번','학년','성명','교과목명','담당교수명']):
+  y=330-i*31
+  c.setFont('KoreanBold',12);c.drawRightString(right-168,y,label+':')
+  c.setStrokeColor(colors.HexColor('#777777'));c.setLineWidth(.45);c.line(right-153,y-3,right,y-3)
+ url='https://github.com/yumin0117/JavaTermProject'
+ c.setFont('KoreanBold',10);url_width=pdfmetrics.stringWidth(url,'KoreanBold',10)
+ start=right-url_width;c.drawRightString(start-6,126,'GitHub 주소:')
+ c.setFillColor(colors.HexColor('#065BC4'));c.drawString(start,126,url)
+ c.setStrokeColor(colors.HexColor('#065BC4'));c.line(start,124,right,124)
+ c.linkURL(url,(start,123,right,139),relative=0,thickness=0)
 story.append(Spacer(1,10));page();heading(1,'주제와 선정 이유')
 p('음악 플레이리스트 공유 시스템 · muse','sub')
 p('muse는 실제 곡과 앨범 정보를 Oracle에 저장하고, 좋아하는 곡을 플레이리스트로 구성하여 공유하는 Java 데스크톱 프로그램이다. 로그인 화면 없이 개인 보관함으로 시작한다. 공식 영상을 앱 중앙에서 재생한다. 무료 등급은 60초에서 멈추고 Oracle에 저장한 과제용 모의 Plus 등급은 전체 길이를 재생한다. 실제 청구액은 0원이다.')
@@ -128,9 +136,9 @@ p('상단은 별표한 곡을 모아 보는 화면이고, 하단은 앨범 창�
 page();heading(12,'검증 결과와 실행 방법')
 table([['검증','결과'],['Java 17 Maven package','실행 JAR 생성 성공, 실제 Oracle 포함 29 tests / failures 0 / errors 0'],['CoreTest 3개','해시·salt·DEMO 인증 거부·입력 검증'],['PlaybackTest 4개','무료·유료·만료/취소 정책, CC0 MP3 4개 실제 디코딩'],['OracleIntegrationTest 1개','CRUD·접근 제어·좋아요·순서·동시 변경·롤백·원본 보존'],['MusicOracleTest 1개','자동 보관함 재사용, 보관함 조회, 중복 결제·취소·재구매'],['MelonChartTest 2개','실제 수집 스냅샷 파싱, 부분 차트·중복 순위 거부'],['LocalAudioOracleTest 1개','실제 MP3 연결·길이 확인·음원 없는 곡 재생 거부'],['AlbumFactsTest 2개','실제 발매일·다중 작사/작곡·필수 정보·최신곡 파싱'],['FavoriteOracleTest 3개','별 저장/해제·회원 분리·중복 방지, 상세 갱신 롤백, 재수집 중복 방지'],['OnlineVideoTest / OracleTest 3개','영상 주소 검증, 150곡 DB 연결·외래키·저장 ID 조회']],[155,W-155])
 p('IntelliJ 실행','sub')
-p('① pom.xml을 Maven 프로젝트로 열고 SDK를 Java 17로 설정한다.<br/>② 빈 스키마에서만 원본 SQL 01을 실행한다. 기존 DB에서는 재실행하지 않는다.<br/>③ 추가 SQL 02 → 06 → 08 → 09 → 10 → 16 → 20 → 11 → 13 → 14 → 17 → 19를 SQL Developer에서 F5로 실행한다.<br/>④ 접속 설정 후 App.main()을 실행한다. 빌드 후에는 run.bat으로 실행할 수 있다.')
+p('① pom.xml을 Maven 프로젝트로 열고 SDK를 Java 17로 설정한다.<br/>② 빈 스키마에서만 sql/22_full_setup.sql을 SQL Developer F5로 실행한다. 기존 DB에서는 전체 설치를 재실행하지 않는다.<br/>③ config/db.properties.example을 복사하여 접속 정보를 설정한다.<br/>④ App.main()을 실행한다. 빌드 후에는 run.bat으로 실행할 수 있다.')
 p('제출 자료와 출처','sub')
-p('공개 저장소: https://github.com/yumin0117/JavaTermProject<br/>보고서 PDF·E-R SVG·주요 화면·Java 소스·SQL Developer 최종 17개 테이블 DDL 내보내기 21·음악 정보 재현 SQL 11를 포함한다. 표지는 직접 작성하도록 항목 위치만 마련했다. 제출 커밋명은 “★ 기말과제제출 ★”이다.','small')
+p('공개 저장소: https://github.com/yumin0117/JavaTermProject<br/>보고서 PDF·E-R SVG·주요 화면·Java 소스·SQL Developer 최종 17개 테이블 DDL 내보내기 21·빈 스키마용 통합 설치 SQL 22를 포함한다. 표지는 예시처럼 중앙 제목과 오른쪽 아래 작성란을 배치하고 인적사항 6항목은 직접 작성하도록 비웠다. 제출 커밋명은 “★ 기말과제제출 ★”이다.','small')
 p('차트: https://www.melon.com/chart/index.htm (2026.11.26 11:00 KST)<br/>파서: https://jsoup.org / 테마: https://www.formdev.com/flatlaf/<br/>오디오 검증: https://archive.org/details/musopen-chopin (CC0 1.0)<br/>영상 API: https://developers.google.com/youtube/iframe_api_reference','small')
 page();heading(13,'필수 정보를 작성하는 음악 업로드');image('31_upload_form.png',520)
 p('오른쪽 위 음악 업로드에서 MP3 파일과 모든 항목을 작성한다. 제목·아티스트·앨범·유형·장르·발매일·설명·작사·작곡·편곡을 필수로 검사한다. 날짜는 YYYY-MM-DD이며 크레딧이 해당하지 않으면 해당 없음으로 작성한다.')
