@@ -11,7 +11,6 @@ import java.util.concurrent.*;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** Album thumbnails load off the EDT; missing images use the app's own artwork. */
 final class AlbumArt implements Icon {
     private static final Map<String, BufferedImage> CACHE = new ConcurrentHashMap<>();
     private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();

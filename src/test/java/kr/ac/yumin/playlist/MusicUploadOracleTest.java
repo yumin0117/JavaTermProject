@@ -91,7 +91,7 @@ class MusicUploadOracleTest {
                 artist = Jdbc.number(c, "SELECT artist_id FROM SONG_ARTIST WHERE song_id=?", id);
                 assertEquals(publicCount, new MediaDao().catalog(c).size());
             }
-            // Exercise the actual public-data exporter while a private upload exists.
+
             Path snapshot = folder.resolve("public.sql");
             var process =
                     new ProcessBuilder(

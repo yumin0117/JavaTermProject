@@ -107,7 +107,7 @@ public class PlaylistQueueSmoke {
             Thread.sleep(900);
             if (!p.state().minuteStopped()
                     || p.link().songId() != 1603382333L
-                    || (int) edt(() -> field(f, "queueIndex")) != 0)
+                    || ((PlaybackQueue<?>) edt(() -> field(f, "queue"))).position() != 0)
                 throw new IllegalStateException("Preview incorrectly advanced");
             System.out.println("FREE_PREVIEW_NO_ADVANCE_PASS");
             ms.purchase(java.util.UUID.randomUUID().toString());
@@ -121,7 +121,7 @@ public class PlaylistQueueSmoke {
             playing(f, 1603382333L);
             end(p);
             playing(f, 1602290711L);
-            if ((int) edt(() -> field(f, "queueIndex")) != 1)
+            if (((PlaybackQueue<?>) edt(() -> field(f, "queue"))).position() != 1)
                 throw new IllegalStateException("Wrong DB order");
             System.out.println("PLAYLIST_AUTO_NEXT_DB_ORDER_PASS");
             end(p);
@@ -140,14 +140,25 @@ public class PlaylistQueueSmoke {
                     });
             playing(f, 1030232719L);
             System.out.println("PLAYLIST_PREVIOUS_NEXT_PASS");
+            edt(
+                    () -> {
+                        ((PlaybackQueue<?>) field(f, "queue")).repeat(PlaybackQueue.Repeat.OFF);
+                        return null;
+                    });
             end(p);
             long last = System.currentTimeMillis() + 10000;
             while (System.currentTimeMillis() < last && !p.state().ended()) Thread.sleep(100);
             if (!p.state().ended()) throw new IllegalStateException("No ended event");
             Thread.sleep(1800);
-            if (p.link().songId() != 1030232719L || (int) edt(() -> field(f, "queueIndex")) != 2)
+            if (p.link().songId() != 1030232719L
+                    || ((PlaybackQueue<?>) edt(() -> field(f, "queue"))).position() != 2)
                 throw new IllegalStateException("Last song looped");
             System.out.println("LAST_TRACK_STOP_PASS");
+            edt(
+                    () -> {
+                        ((PlaybackQueue<?>) field(f, "queue")).repeat(PlaybackQueue.Repeat.ALL);
+                        return null;
+                    });
             Song original;
             long next;
             try (var c = Database.open()) {

@@ -12,7 +12,6 @@ import java.time.*;
 import java.time.format.*;
 import java.util.*;
 
-/** Stores album facts and credits only; lyrics and audio are never collected. */
 public final class AlbumService {
     public record Facts(
             long songId,
@@ -109,8 +108,7 @@ public final class AlbumService {
         try (Connection c = Database.open()) {
             c.setAutoCommit(false);
             try {
-                // All detail writers take the same lock so shared albums cannot race on first
-                // insert.
+
                 Jdbc.update(c, "LOCK TABLE ALBUM_INFO IN EXCLUSIVE MODE WAIT 5");
                 java.sql.Date date =
                         f.releaseDate() == null ? null : java.sql.Date.valueOf(f.releaseDate());

@@ -13,7 +13,6 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.*;
 
-/** 로그인 화면 없이 열리는 음악 앱. 목록·이용권·저장은 모두 Oracle 서비스에서 읽는다. */
 public final class MainFrame extends JFrame {
     private Member member;
     private PlaylistService playlists;
@@ -42,8 +41,9 @@ public final class MainFrame extends JFrame {
     private MediaTrack selected;
     private OnlineVideoPanel onlinePlayer;
     private boolean onlineMode;
-    private List<MediaTrack> playQueue = List.of();
-    private int queueIndex = -1;
+    private final PlaybackQueue<MediaTrack> queue = new PlaybackQueue<>();
+    private final JButton shuffleButton = Ui.quiet("", this::toggleShuffle),
+            repeatButton = Ui.quiet("", this::cycleRepeat);
     private String queueTitle = "";
     private boolean endHandled;
     private Set<Long> favoriteIds = Set.of();
@@ -187,7 +187,7 @@ public final class MainFrame extends JFrame {
 
     private JPanel buildPlayer() {
         JPanel footer = new JPanel(new BorderLayout(24, 0));
-        footer.setPreferredSize(new Dimension(1100, 98));
+        footer.setPreferredSize(new Dimension(1100, 110));
         footer.setBorder(
                 BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(234, 234, 240)),
@@ -215,17 +215,20 @@ public final class MainFrame extends JFrame {
         left.add(names, BorderLayout.CENTER);
         footer.add(left, BorderLayout.WEST);
         JPanel middle = new JPanel(new BorderLayout(8, 0));
-        middle.add(
+        JPanel controls =
                 Ui.row(
+                        shuffleButton,
                         iconButton("previous", 18, Ui.MUTED, () -> skip(-1)),
                         playButton,
-                        iconButton("next", 18, Ui.MUTED, () -> skip(1))),
-                BorderLayout.WEST);
+                        iconButton("next", 18, Ui.MUTED, () -> skip(1)),
+                        repeatButton);
+        controls.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        middle.add(controls, BorderLayout.NORTH);
+        updatePlaybackButtons();
         JPanel seek = Ui.column();
         JPanel labels = new JPanel(new BorderLayout());
         labels.add(playMode, BorderLayout.WEST);
         labels.add(time, BorderLayout.EAST);
-        seek.add(Box.createVerticalStrut(8));
         seek.add(labels);
         seek.add(progress);
         middle.add(seek, BorderLayout.CENTER);
@@ -257,6 +260,46 @@ public final class MainFrame extends JFrame {
                     }
                 });
         return footer;
+    }
+
+    private void toggleShuffle() {
+        queue.toggleShuffle();
+        updatePlaybackButtons();
+    }
+
+    private void cycleRepeat() {
+        queue.cycleRepeat();
+        updatePlaybackButtons();
+    }
+
+    private void updatePlaybackButtons() {
+        boolean shuffled = queue.shuffled(), repeating = queue.repeat() != PlaybackQueue.Repeat.OFF;
+        String repeatName =
+                switch (queue.repeat()) {
+                    case ALL -> "전체 반복";
+                    case ONE -> "한 곡 반복";
+                    case OFF -> "반복 끄기";
+                };
+        shuffleButton.setIcon(new MuseIcon("shuffle", 20, shuffled ? Ui.ACCENT : Ui.MUTED));
+        repeatButton.setIcon(
+                new MuseIcon(
+                        queue.repeat() == PlaybackQueue.Repeat.ONE ? "repeat-one" : "repeat",
+                        20,
+                        repeating ? Ui.ACCENT : Ui.MUTED));
+        shuffleButton.setToolTipText(shuffled ? "순서 섞기 켜짐 · 클릭하여 끄기" : "순서 섞기 꺼짐 · 클릭하여 켜기");
+        repeatButton.setToolTipText(repeatName + " · 클릭하여 변경");
+        shuffleButton.getAccessibleContext().setAccessibleName(shuffled ? "순서 섞기 켜짐" : "순서 섞기 꺼짐");
+        repeatButton.getAccessibleContext().setAccessibleName(repeatName);
+        shuffleButton.setSelected(shuffled);
+        repeatButton.setSelected(repeating);
+        for (JButton b : new JButton[] {shuffleButton, repeatButton}) {
+            b.setMargin(new Insets(7, 9, 7, 9));
+            b.putClientProperty(
+                    "FlatLaf.style",
+                    b.isSelected()
+                            ? "background:#FFF0F3; hoverBackground:#FCE1E6; borderWidth:0; arc:14"
+                            : "background:#FFFFFF; hoverBackground:#F1F1F5; borderWidth:0; arc:14");
+        }
     }
 
     private void uploadMusic() {
@@ -821,13 +864,11 @@ public final class MainFrame extends JFrame {
                         .findFirst()
                         .orElse(-1);
         if (first < 0) return;
-        playQueue = List.copyOf(items);
-        queueIndex = first;
+        queue.start(items, first);
         queueTitle = title;
-        startTrack(playQueue.get(queueIndex));
+        startTrack(queue.current().orElseThrow());
     }
 
-    /** Reads the saved playlist order and access rights from Oracle before starting the queue. */
     public void playPlaylist(long playlistId, long firstSong) {
         if (!requireConnection()) return;
         endHandled = true;
@@ -857,7 +898,8 @@ public final class MainFrame extends JFrame {
 
     private void startTrack(MediaTrack track) {
         if (!requireConnection()) return;
-        // Hold the previous track's ended event while the next DB authorization is loading.
+
+        // 다음 곡 승인 중에는 이전 곡의 종료 이벤트를 다시 처리하지 않는다.
         endHandled = true;
         if (!track.playable()) {
             Ui.work(
@@ -968,12 +1010,8 @@ public final class MainFrame extends JFrame {
     }
 
     private void skip(int direction) {
-        if (!playQueue.isEmpty()) {
-            int next = queueIndex + direction;
-            if (next >= 0 && next < playQueue.size()) {
-                queueIndex = next;
-                startTrack(playQueue.get(queueIndex));
-            }
+        if (!queue.order().isEmpty()) {
+            (direction < 0 ? queue.previous() : queue.next(false)).ifPresent(this::startTrack);
             return;
         }
         if (tracks.isEmpty()) return;
@@ -1034,20 +1072,27 @@ public final class MainFrame extends JFrame {
     }
 
     private void advanceQueue(boolean ended, boolean limited) {
-        if (playQueue.isEmpty()) return;
+        if (queue.order().isEmpty()) return;
         if (ended && !limited && !endHandled) {
             endHandled = true;
-            if (queueIndex + 1 < playQueue.size()) {
-                queueIndex++;
-                startTrack(playQueue.get(queueIndex));
+            var next = queue.next(true);
+            if (next.isPresent()) {
+                startTrack(next.get());
                 return;
             }
         }
-        if (ended && !limited && queueIndex == playQueue.size() - 1)
+        if (ended
+                && !limited
+                && queue.repeat() == PlaybackQueue.Repeat.OFF
+                && queue.position() == queue.order().size() - 1)
             playMode.setText("플레이리스트 재생 완료 · " + queueTitle);
         else
             playMode.setText(
-                    playMode.getText() + " · " + (queueIndex + 1) + "/" + playQueue.size());
+                    playMode.getText()
+                            + " · "
+                            + (queue.position() + 1)
+                            + "/"
+                            + queue.order().size());
     }
 
     private String format(double seconds) {

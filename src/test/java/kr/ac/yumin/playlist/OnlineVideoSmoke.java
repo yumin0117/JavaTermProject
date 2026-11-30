@@ -12,7 +12,6 @@ import java.util.concurrent.*;
 
 import javax.swing.*;
 
-/** Manual network check: real embed + real Oracle mock purchase; cleans only its own member. */
 public class OnlineVideoSmoke {
     private static <T> T edt(Callable<T> job) throws Exception {
         FutureTask<T> task = new FutureTask<>(job);

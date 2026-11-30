@@ -4,7 +4,6 @@ import kr.ac.yumin.playlist.model.PassStatus;
 
 import java.time.Duration;
 
-/** DB 시각과 만료일의 차이를 단조 시계로 바꾸므로 재생 중 만료도 반영한다. */
 public final class PlaybackPolicy {
     public static final int FREE_SECONDS = 60;
     private volatile long premiumUntilNanos;

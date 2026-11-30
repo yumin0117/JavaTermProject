@@ -11,7 +11,6 @@ import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** 디자인 QA 전용 픽스처. 운영 앱은 이 데이터를 사용하지 않으며 저장 동작은 실행하지 않는다. */
 public final class DesignCapture {
     private static void field(Object o, String key, Object value) throws Exception {
         Field f = o.getClass().getDeclaredField(key);

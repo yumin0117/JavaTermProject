@@ -14,7 +14,6 @@ import java.sql.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** mvn -Poracle-test test : 실제 Oracle, 기존 행은 변경하지 않고 신규 테스트 행만 정리한다. */
 @Tag("oracle")
 class OracleIntegrationTest {
     @Test
@@ -80,7 +79,7 @@ class OracleIntegrationTest {
             assertEquals(List.of(101L, 103L, 102L), ids(owner.detail(id)));
             owner.move(id, 101, 1);
             assertEquals(List.of(103L, 101L, 102L), ids(owner.detail(id)));
-            // 중간 순서 UPDATE 오류가 나도 전체 트랜잭션을 롤백하는지 검증.
+
             try (Connection c = Database.open()) {
                 c.setAutoCommit(false);
                 Jdbc.list(
@@ -123,7 +122,7 @@ class OracleIntegrationTest {
             assertTrue(other.detail(id).playlist().liked());
             other.like(id, false);
             assertEquals(1, owner.detail(id).playlist().likes());
-            // 같은 목록에 대한 동시 추가: 한 연결만 성공하고 나머지는 중복 안내.
+
             ExecutorService pool = Executors.newFixedThreadPool(2);
             try {
                 Callable<Boolean> add =

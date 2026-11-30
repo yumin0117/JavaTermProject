@@ -61,6 +61,44 @@ public final class MuseIcon implements Icon {
                 g.fill(p);
                 g.drawLine(5, 5, 5, 19);
             }
+            case "shuffle" -> {
+                Path2D p = new Path2D.Float();
+                p.moveTo(3, 6);
+                p.lineTo(7, 6);
+                p.lineTo(17, 18);
+                p.lineTo(21, 18);
+                p.moveTo(3, 18);
+                p.lineTo(7, 18);
+                p.lineTo(17, 6);
+                p.lineTo(21, 6);
+                g.draw(p);
+                g.drawLine(18, 3, 21, 6);
+                g.drawLine(18, 9, 21, 6);
+                g.drawLine(18, 15, 21, 18);
+                g.drawLine(18, 21, 21, 18);
+            }
+            case "repeat", "repeat-one" -> {
+                Path2D p = new Path2D.Float();
+                p.moveTo(4, 10);
+                p.lineTo(4, 8);
+                p.quadTo(4, 5, 7, 5);
+                p.lineTo(20, 5);
+                p.moveTo(17, 2);
+                p.lineTo(20, 5);
+                p.lineTo(17, 8);
+                p.moveTo(20, 14);
+                p.lineTo(20, 16);
+                p.quadTo(20, 19, 17, 19);
+                p.lineTo(4, 19);
+                p.moveTo(7, 16);
+                p.lineTo(4, 19);
+                p.lineTo(7, 22);
+                g.draw(p);
+                if (name.equals("repeat-one")) {
+                    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
+                    g.drawString("1", 9, 15);
+                }
+            }
             case "home" -> {
                 Path2D p = new Path2D.Float();
                 p.moveTo(3, 10);

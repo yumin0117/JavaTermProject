@@ -4,7 +4,6 @@ import java.awt.Component;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 
-/** JCEF host input for the standard website fullscreen button; never resizes the Swing app. */
 public final class AppFullscreenInput {
     private AppFullscreenInput() {}
 

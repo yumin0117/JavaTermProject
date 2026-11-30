@@ -9,7 +9,6 @@ import java.nio.file.*;
 import java.sql.SQLException;
 import java.util.*;
 
-/** 로그인 UI 없이 이 PC 전용 계정을 만들되, 정상 PBKDF2 인증을 거쳐 소유권을 유지한다. */
 public final class LocalProfileService {
     public Member resolve() throws IOException, SQLException {
         return resolve(

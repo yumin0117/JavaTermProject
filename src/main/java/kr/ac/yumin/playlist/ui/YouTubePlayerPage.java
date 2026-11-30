@@ -7,7 +7,6 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 
-/** Loopback-only host supplies the normal origin/referrer required by YouTube embeds. */
 final class YouTubePlayerPage implements AutoCloseable {
     private final HttpServer server;
 

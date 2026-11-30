@@ -7,7 +7,6 @@ import kr.ac.yumin.playlist.model.*;
 import java.sql.*;
 import java.util.*;
 
-/** 로그인 회원마다 생성한다. 모든 쓰기 작업은 부모 PLAYLIST 행 잠금과 같은 연결을 사용한다. */
 public final class PlaylistService {
     private final Member member;
     private final PlaylistDao playlists = new PlaylistDao();
@@ -88,7 +87,7 @@ public final class PlaylistService {
 
     public PlaylistDetail detail(long id) throws SQLException {
         try (Connection c = Database.open()) {
-            // 두 SELECT가 동일 시점의 공개 여부와 수록곡을 보도록 읽기 전용 트랜잭션 사용.
+
             c.setAutoCommit(false);
             try {
                 Jdbc.update(c, "SET TRANSACTION READ ONLY");
@@ -153,7 +152,7 @@ public final class PlaylistService {
                     if (songs.remove(c, member.id(), id, song) != 1)
                         throw new AppException("이미 제거된 곡입니다.");
                     var remaining = songs.inPlaylist(c, member.id(), id);
-                    // 오름차순으로 빈 번호에 이동하므로 UNIQUE 위반 없이 1부터 정리된다.
+
                     for (int i = 0; i < remaining.size(); i++)
                         if (remaining.get(i).order() != i + 1)
                             songs.order(c, member.id(), id, remaining.get(i).id(), i + 1);

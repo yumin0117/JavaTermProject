@@ -5,7 +5,6 @@ import java.awt.geom.*;
 
 import javax.swing.*;
 
-/** 외부 앨범 표지를 복제하지 않는 코드 기반 커버 그래픽. */
 public final class MusicArt extends JComponent implements Icon {
     private final int variant, size;
     private static final Color[][] PALETTES = {

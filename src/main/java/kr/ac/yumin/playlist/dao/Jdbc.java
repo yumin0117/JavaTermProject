@@ -3,7 +3,6 @@ package kr.ac.yumin.playlist.dao;
 import java.sql.*;
 import java.util.*;
 
-/** 한 연결에서 실행하며 모든 JDBC 자원을 try-with-resources로 닫는다. */
 public final class Jdbc {
     private Jdbc() {}
 

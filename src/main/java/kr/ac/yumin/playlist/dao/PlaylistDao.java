@@ -67,7 +67,6 @@ FROM PLAYLIST p JOIN MEMBER m ON m.member_id=p.member_id
                 .findFirst();
     }
 
-    /** 잠금 후 소유자를 다시 검사한다. 모든 쓰기 작업이 같은 부모 행을 잠근다. */
     public boolean lockOwner(Connection c, String user, long id) throws SQLException {
         return !Jdbc.list(
                         c,

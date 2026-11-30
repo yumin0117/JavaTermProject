@@ -149,7 +149,6 @@ public final class Ui {
         JOptionPane.showMessageDialog(owner, text, "처리 안내", JOptionPane.WARNING_MESSAGE);
     }
 
-    /** DB와 암호화는 작업 스레드, 화면 반영은 done()의 EDT에서 실행한다. */
     public static <T> void work(Component owner, Callable<T> job, Consumer<T> success) {
         JRootPane root = SwingUtilities.getRootPane(owner);
         if (root != null && Boolean.TRUE.equals(root.getClientProperty("busy"))) return;

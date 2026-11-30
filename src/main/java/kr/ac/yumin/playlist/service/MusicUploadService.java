@@ -11,7 +11,6 @@ import java.util.*;
 
 import javax.sound.sampled.AudioSystem;
 
-/** Registers private local music and all required metadata in one Oracle transaction. */
 public final class MusicUploadService {
     public record Draft(
             String title,
@@ -126,7 +125,7 @@ public final class MusicUploadService {
                     Jdbc.update(
                             c,
                             "INSERT INTO MUSIC_CATALOG(song_id,melon_song_id,is_active)"
-                                + " VALUES(?,NULL,'Y')",
+                                    + " VALUES(?,NULL,'Y')",
                             song);
                     Jdbc.update(
                             c,
@@ -142,7 +141,7 @@ public final class MusicUploadService {
                     Jdbc.update(
                             c,
                             "INSERT INTO SONG_DETAIL(song_id,album_id,source_url)"
-                                + " VALUES(?,?,'local:upload')",
+                                    + " VALUES(?,?,'local:upload')",
                             song,
                             album);
                     String[] roles = {"작사", "작곡", "편곡"},

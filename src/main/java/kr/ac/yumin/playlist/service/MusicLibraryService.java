@@ -31,7 +31,7 @@ public final class MusicLibraryService {
             if (kr.ac.yumin.playlist.dao.Jdbc.number(
                             c,
                             "SELECT COUNT(*) FROM SONG WHERE song_id=? AND uploaded_by IS NOT NULL"
-                                + " AND uploaded_by<>?",
+                                    + " AND uploaded_by<>?",
                             songId,
                             member.id())
                     > 0) throw new AppException("이 PC의 본인 업로드 음원만 재생할 수 있습니다.");

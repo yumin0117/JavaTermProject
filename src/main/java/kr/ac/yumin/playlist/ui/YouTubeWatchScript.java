@@ -1,6 +1,5 @@
 package kr.ac.yumin.playlist.ui;
 
-/** Controls the complete official watch page. Its own fullscreen UI shows the video in the app. */
 final class YouTubeWatchScript {
     private YouTubeWatchScript() {}
 

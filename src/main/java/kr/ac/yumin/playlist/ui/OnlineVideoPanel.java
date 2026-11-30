@@ -18,7 +18,6 @@ import java.util.concurrent.*;
 
 import javax.swing.*;
 
-/** Visible official YouTube player, using an iframe or the official watch page's fullscreen UI. */
 public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
     public record State(
             double position,

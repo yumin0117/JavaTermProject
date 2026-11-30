@@ -5,7 +5,6 @@ import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
 
-/** Reproducible public music facts only. Never exports members, payments or favorites. */
 public class ExportLibrary {
     private static String literal(Object value) {
         if (value == null) return "NULL";

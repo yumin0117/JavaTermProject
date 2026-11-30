@@ -9,7 +9,6 @@ import java.util.UUID;
 
 import javax.sound.sampled.*;
 
-/** User-owned MP3 files stay outside the public repository. */
 public final class LocalAudioService {
     public void attach(long songId, Path source) throws Exception {
         if (!source.getFileName().toString().toLowerCase().endsWith(".mp3")

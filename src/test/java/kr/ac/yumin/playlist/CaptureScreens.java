@@ -18,7 +18,6 @@ import java.util.concurrent.*;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** 실제 Oracle 데이터로 실행하는 화면 캡처. 새 임시 계정의 데이터만 정리한다. */
 public final class CaptureScreens {
     private static <T> T edt(Callable<T> task) throws Exception {
         FutureTask<T> f = new FutureTask<>(task);
@@ -277,7 +276,7 @@ public final class CaptureScreens {
                                                         () ->
                                                                 new IllegalStateException(
                                                                         "하단 커버 클릭으로 앨범 창이 열리지"
-                                                                            + " 않았습니다."));
+                                                                                + " 않았습니다."));
                             });
             capture(album, "25_album_info_live");
             edt(

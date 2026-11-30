@@ -6,7 +6,7 @@ import java.sql.*;
 import java.util.*;
 
 public final class SongDao {
-    // 검색 조건과 참여자 집계를 분리하여, 아티스트 한 명으로 검색해도 모든 참여자를 표시한다.
+
     private static final String COLUMNS =
             """
 SELECT s.song_id,s.title,

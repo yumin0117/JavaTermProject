@@ -8,7 +8,6 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
-/** 실청구가 없는 과제용 결제. 상태의 원본은 Oracle이며 파일에 유료 상태를 저장하지 않는다. */
 public final class MembershipService {
     public static final int PRICE_WON = 4900;
     private final String member;

@@ -7,7 +7,6 @@ import java.util.concurrent.*;
 
 import javax.sound.sampled.*;
 
-/** 실제 MP3를 PCM으로 디코딩하여 사운드 장치로 출력한다. 제한은 UI 타이머가 아닌 출력 프레임에서 적용한다. */
 public final class AudioPlayer implements AutoCloseable {
     private final ExecutorService worker =
             Executors.newSingleThreadExecutor(

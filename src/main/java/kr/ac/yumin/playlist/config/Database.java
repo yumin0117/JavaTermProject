@@ -6,7 +6,6 @@ import java.nio.file.*;
 import java.sql.*;
 import java.util.Properties;
 
-/** 접속 정보는 실행 폴더의 외부 파일에서만 읽는다. */
 public final class Database {
     private Database() {}
 

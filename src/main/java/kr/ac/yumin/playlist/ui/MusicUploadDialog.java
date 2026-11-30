@@ -10,7 +10,6 @@ import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/** Required music metadata is checked before copying the selected file or writing any DB row. */
 public final class MusicUploadDialog extends JDialog {
     private final JTextField title = new JTextField(),
             artist = new JTextField(),

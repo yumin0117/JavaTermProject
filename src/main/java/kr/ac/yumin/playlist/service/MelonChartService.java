@@ -13,7 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.*;
 
-/** Public chart metadata only. No streaming URLs or audio are collected. */
 public final class MelonChartService {
     public static final String SOURCE = "https://www.melon.com/chart/index.htm";
 

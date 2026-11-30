@@ -6,7 +6,6 @@ import kr.ac.yumin.playlist.dao.Jdbc;
 import java.nio.file.*;
 import java.util.*;
 
-/** Public catalog facts only. No members, payment history, browser profile or media data. */
 public class ExportOnlineVideos {
     record Video(
             long songId,

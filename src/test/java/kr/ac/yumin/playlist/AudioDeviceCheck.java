@@ -5,7 +5,6 @@ import kr.ac.yumin.playlist.model.*;
 
 import java.time.LocalDateTime;
 
-/** 수동 실행: 실제 기본 사운드 장치를 열되 음량 0으로 경계 프레임을 검증한다. */
 public final class AudioDeviceCheck {
     public static void main(String[] args) throws Exception {
         var track =
