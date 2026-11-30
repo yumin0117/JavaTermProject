@@ -81,12 +81,14 @@ Swing 스타일은 `src/main/resources/theme/muse.properties`(FlatLaf)에서 관
 
 [교수님 요구사항 및 CRUD 사용 위치](docs/과제요구사항점검.md). **표지는 예시처럼 배치했다. 제목·본인 Git 주소를 넣었으며, 인적사항 6항목은 이전 요청대로 비워 두었으므로 최종 제출 전 직접 작성해야 한다.**
 
-- `docs/기말보고서_2601110285_김유민.pdf`: 중앙 제목·오른쪽 아래 인적사항과 GitHub 주소로 구성한 16쪽 보고서
+- `docs/기말보고서_2601110285_김유민.pdf`: 표지·목차를 포함한 21쪽 보고서. 1장 개요, 2장 E-R 설계, 3장 JDBC와 실제 주요 코드 설명, 4장 실행 화면, 5장 실행 방법·결과
 - `docs/design/er-final.svg`: 최종 17개 테이블 E-R 설계
 - `sql/21_upload_schema_sqldeveloper_export.sql`: SQL Developer 내보내기 마법사로 생성한 현재 17개 테이블 DDL 원문
 - `sql/22_full_setup.sql`: 빈 스키마에서 SQL Developer F5로 실행하는 통합 설치 SQL. 21번 원문의 생략된 종료 구분자와 별개로, 기존 설치 SQL 13개를 순서대로 합쳐 테이블과 공개 음악·영상 정보를 구성한다. 현재 DB에는 재실행하지 않는다.
 - `sql/11_library_facts_snapshot.sql`, `sql/14_youtube_links.sql`: 공개 음악 정보·영상 연결 재현 SQL
 - `docs/전체소스코드.md`, `docs/검증결과.md`, `docs/테스트순서.md`
+
+보고서 7~12쪽에는 실제 소스 행 번호와 함께 JDBC 연결·PreparedStatement·목록 CRUD·트랜잭션·필수값 검사·업로드 실패 정리·반복/셔플·재생 종료 처리를 설명했다. **19~20쪽에는 실행 파일 `run.bat`, IntelliJ의 `App.java`와 실행 클래스, JAR 빌드, Oracle 설정 및 SQL Developer F5 실행 순서**를 적었다.
 
 Java 17 + 실제 Oracle 테스트 29개가 통과했다. 별도 임베드와 공식 재생 페이지 각각의 실제 플레이어 검증에서 무료 약 60초 정지, 무료 이어듣기 차단, Oracle 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 회원의 데이터만 정리한다.
 

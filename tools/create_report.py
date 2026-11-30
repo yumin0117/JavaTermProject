@@ -1,166 +1,342 @@
 from pathlib import Path
+import re
+import textwrap
 from xml.sax.saxutils import escape
-from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer,Table,TableStyle,Image,PageBreak
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak, Flowable
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.pagesizes import A4
-from reportlab.graphics.shapes import Drawing,Rect,Line,String,PolyLine
-from reportlab.graphics import renderSVG
 from PIL import Image as PIL
-ROOT=Path(__file__).resolve().parents[1]
-pdfmetrics.registerFont(TTFont('Korean',r'C:\Windows\Fonts\malgun.ttf'));pdfmetrics.registerFont(TTFont('KoreanBold',r'C:\Windows\Fonts\malgunbd.ttf'))
-pdfmetrics.registerFontFamily('Korean',normal='Korean',bold='KoreanBold',italic='Korean',boldItalic='KoreanBold')
-INK=colors.HexColor('#202127');ACCENT=colors.HexColor('#D73250');PALE=colors.HexColor('#F6F3F6');GRAY=colors.HexColor('#747582');W=A4[0]-100
-styles={
- 'body':ParagraphStyle('body',fontName='Korean',fontSize=10,leading=17.5,spaceAfter=11,textColor=INK,wordWrap='CJK'),
- 'title':ParagraphStyle('title',fontName='KoreanBold',fontSize=23,leading=34,spaceAfter=22,textColor=INK,wordWrap='CJK'),
- 'sub':ParagraphStyle('sub',fontName='KoreanBold',fontSize=12,leading=21,spaceBefore=10,spaceAfter=9,textColor=INK,wordWrap='CJK'),
- 'small':ParagraphStyle('small',fontName='Korean',fontSize=8.5,leading=14,spaceAfter=10,textColor=GRAY,wordWrap='CJK')}
-story=[]
-def p(s,style='body'):story.append(Paragraph(s,styles[style]))
-def heading(n,s):p(f'{n:02d}  {s}','title')
-def page():story.append(PageBreak())
-def table(rows,widths=None):
- t=Table([[Paragraph(escape(str(x)),styles['small']) for x in row] for row in rows],colWidths=widths or [W/len(rows[0])]*len(rows[0]));t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),PALE),('VALIGN',(0,0),(-1,-1),'TOP'),('LINEBELOW',(0,0),(-1,0),1,ACCENT),('LINEBELOW',(0,1),(-1,-1),.4,colors.HexColor('#E5E4EA')),('LEFTPADDING',(0,0),(-1,-1),10),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),7)]));story.append(t);story.append(Spacer(1,10))
-def image(name,height=350):
- path=ROOT/'docs/screenshots'/name
- with PIL.open(path) as im:w,h=im.size
- factor=min(W/w,height/h);story.append(Image(str(path),width=w*factor,height=h*factor));story.append(Spacer(1,13))
+from report_diagrams import build_diagrams
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT/'src/main/java/kr/ac/yumin/playlist'
+W = A4[0]-100
+REPO = 'https://github.com/yumin0117/JavaTermProject'
+pdfmetrics.registerFont(TTFont('Korean', r'C:\Windows\Fonts\malgun.ttf'))
+pdfmetrics.registerFont(TTFont('KoreanBold', r'C:\Windows\Fonts\malgunbd.ttf'))
+pdfmetrics.registerFont(TTFont('Code', r'C:\Windows\Fonts\consola.ttf'))
+pdfmetrics.registerFontFamily('Korean', normal='Korean', bold='KoreanBold', italic='Korean', boldItalic='KoreanBold')
+styles = {
+    'body': ParagraphStyle('body',fontName='Korean',fontSize=10.3,leading=20,spaceAfter=10,wordWrap='CJK'),
+    'title': ParagraphStyle('title',fontName='KoreanBold',fontSize=17.5,leading=25,spaceAfter=16,wordWrap='CJK'),
+    'sub': ParagraphStyle('sub',fontName='KoreanBold',fontSize=11.4,leading=18,spaceBefore=6,spaceAfter=8,wordWrap='CJK'),
+    'small': ParagraphStyle('small',fontName='Korean',fontSize=8.7,leading=15,spaceAfter=9,wordWrap='CJK'),
+    'cell': ParagraphStyle('cell',fontName='Korean',fontSize=9,leading=15,wordWrap='CJK'),
+    'caption': ParagraphStyle('caption',fontName='KoreanBold',fontSize=9,leading=14,alignment=1,spaceBefore=5,spaceAfter=13,wordWrap='CJK'),
+    'source': ParagraphStyle('source',fontName='Korean',fontSize=8.3,leading=13,spaceAfter=5,wordWrap='CJK'),
+}
+story = []
+code_sources = []
+
+
+def p(text, style='body'):
+    story.append(Paragraph(text, styles[style]))
+
+
+def heading(text):
+    p(text, 'title')
+
+
+def sub(text):
+    p(text, 'sub')
+
+
+def page():
+    story.append(PageBreak())
+
+
+def table(rows, widths):
+    cells = [[Paragraph(escape(str(v)), styles['cell']) for v in row] for row in rows]
+    item = Table(cells, colWidths=widths, repeatRows=1, hAlign='LEFT')
+    item.setStyle(TableStyle([
+        ('BACKGROUND',(0,0),(-1,0),colors.HexColor('#EEEEEE')),
+        ('GRID',(0,0),(-1,-1),.5,colors.HexColor('#CCCCCC')),
+        ('VALIGN',(0,0),(-1,-1),'TOP'),
+        ('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),
+        ('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7),
+    ]))
+    story.extend([item, Spacer(1,12)])
+
+
+def image(name, caption, height=245):
+    path = ROOT/'docs/screenshots'/name
+    with PIL.open(path) as im:
+        width, original_height = im.size
+    scale = min(W/width, height/original_height)
+    story.append(Image(str(path), width=width*scale, height=original_height*scale))
+    p(caption, 'caption')
+
+
+def runs(line):
+    return [(part, 'Code' if part.isascii() else 'Korean') for part in re.findall(r'[\x00-\x7f]+|[^\x00-\x7f]+', line)]
+
+
+class CodeBlock(Flowable):
+    def __init__(self, lines, first):
+        super().__init__()
+        self.lines = textwrap.dedent('\n'.join(lines)).splitlines()
+        self.first = first
+        self.font_size = 8.3
+        longest = max(sum(pdfmetrics.stringWidth(t, f, self.font_size) for t, f in runs(line)) for line in self.lines)
+        if longest > W-48:
+            self.font_size *= (W-48)/longest
+        assert self.font_size >= 7.2, (first, self.font_size)
+        self.leading = 11.7
+        self.width = W
+        self.height = len(self.lines)*self.leading+20
+
+    def draw(self):
+        c = self.canv
+        c.setFillColor(colors.HexColor('#F7F7F7'))
+        c.setStrokeColor(colors.HexColor('#D4D4D4'))
+        c.setLineWidth(.5)
+        c.rect(0,0,self.width,self.height,fill=1,stroke=1)
+        for index, line in enumerate(self.lines):
+            y = self.height-15-index*self.leading
+            c.setFont('Code',7.3); c.setFillColor(colors.HexColor('#777777'))
+            c.drawRightString(29,y,str(self.first+index))
+            x = 39
+            c.setFillColor(colors.black)
+            for token, font in runs(line):
+                c.setFont(font,self.font_size); c.drawString(x,y,token)
+                x += pdfmetrics.stringWidth(token,font,self.font_size)
+
+
+def code(file, first, last):
+    source = (BASE/file).read_text(encoding='utf-8').splitlines()
+    assert 0 < first <= last <= len(source)
+    p(escape(f'{file} / 원본 {first}-{last}행'), 'source')
+    story.extend([CodeBlock(source[first-1:last],first),Spacer(1,10)])
+    code_sources.append((file,first,last,'\n'.join(source[first-1:last])))
+
+
 def footer(c,d):
- c.setStrokeColor(colors.HexColor('#E6E4EA'));c.line(50,44,A4[0]-50,44);c.setFont('Korean',8);c.setFillColor(GRAY);c.drawString(50,29,'muse | Java Swing · Oracle JDBC');c.drawRightString(A4[0]-50,29,str(d.page))
+    c.setFillColor(colors.black); c.setFont('Korean',8)
+    c.drawCentredString(A4[0]/2,28,str(d.page))
+
+
 def cover(c,d):
- c.setFillColor(colors.black);c.setFont('KoreanBold',20)
- c.drawCentredString(A4[0]/2,640,'[음악 플레이리스트 공유 시스템 보고서]')
- right=A4[0]-55
- for i,label in enumerate(['학과명','학번','학년','성명','교과목명','담당교수명']):
-  y=330-i*31
-  c.setFont('KoreanBold',12);c.drawRightString(right-168,y,label+':')
-  c.setStrokeColor(colors.HexColor('#777777'));c.setLineWidth(.45);c.line(right-153,y-3,right,y-3)
- url='https://github.com/yumin0117/JavaTermProject'
- c.setFont('KoreanBold',10);url_width=pdfmetrics.stringWidth(url,'KoreanBold',10)
- start=right-url_width;c.drawRightString(start-6,126,'GitHub 주소:')
- c.setFillColor(colors.HexColor('#065BC4'));c.drawString(start,126,url)
- c.setStrokeColor(colors.HexColor('#065BC4'));c.line(start,124,right,124)
- c.linkURL(url,(start,123,right,139),relative=0,thickness=0)
-story.append(Spacer(1,10));page();heading(1,'주제와 선정 이유')
-p('음악 플레이리스트 공유 시스템 · muse','sub')
-p('muse는 실제 곡과 앨범 정보를 Oracle에 저장하고, 좋아하는 곡을 플레이리스트로 구성하여 공유하는 Java 데스크톱 프로그램이다. 로그인 화면 없이 개인 보관함으로 시작한다. 공식 영상을 앱 중앙에서 재생한다. 무료 등급은 60초에서 멈추고 Oracle에 저장한 과제용 모의 Plus 등급은 전체 길이를 재생한다. 실제 청구액은 0원이다.')
-p('주제 선정 이유','sub')
-p('음악을 취향과 상황에 따라 모으는 과정에는 회원, 곡, 아티스트, 플레이리스트, 좋아요 등 여러 관계가 생긴다. 이 관계를 정규화하고 JDBC CRUD로 연결하면 데이터 모델과 실제 프로그램의 관계를 이해하기 쉽다. 차트 수집 시점과 순위를 별도로 보존하고 결제 이력까지 확장하여 트랜잭션, 중복 방지, 권한 검사를 함께 학습한다.')
-table([['영역','구현 내용'],['곡 데이터','실제 150곡의 제목·가수·앨범·커버, 141앨범의 발매 정보와 1,135개 크레딧'],['GUI','홈, 커버 카드, 검색, 순위 필터, 개인/공개 목록, 고정 플레이어'],['JDBC CRUD','목록 생성·조회·수정·삭제, 곡 담기·제거·순서 변경, 좋아요와 취소'],['곡 추가와 별','최신곡/곡 번호 수집 → DB 보관함 유지, 회원별 별 저장과 해제'],['재생과 이용권','공식 임베드 영상과 실제 MP3 출력, 공식 영상의 무료 60초 제한, 모의 구매·취소와 DB 이력']],[105,W-105])
-p('사용 환경','sub');p('IntelliJ IDEA 2025.3.3 / Java 17 / Maven / Swing + FlatLaf / Oracle XE / ojdbc11 / jsoup / Java Sound + MP3SPI / JCEF Chromium / YouTube IFrame API. 초기 로그인 절차는 없지만 개인 보관함 인증과 DB의 소유권 검사는 유지한다.')
-p('차트 정보 수집과 음원 재생은 별개다. 멜론의 상업 음원을 다운로드하거나 스트리밍 권한을 부여하지 않는다. 곡별 공식 영상 ID와 확인 상태를 DB에 보관한다. 활성 150곡의 앱 내부 재생을 확인했다. 미재생 31곡 중 28곡을 복구하고 3곡은 실제 K-pop 곡으로 교체했다. 클래식은 보관함에 없다.','small')
+    c.setFillColor(colors.black); c.setFont('KoreanBold',20)
+    c.drawCentredString(A4[0]/2,640,'[음악 플레이리스트 공유 시스템 보고서]')
+    right = A4[0]-55
+    for i, label in enumerate(['학과명','학번','학년','성명','교과목명','담당교수명']):
+        y = 330-i*31
+        c.setFont('KoreanBold',12); c.drawRightString(right-168,y,label+':')
+        c.setStrokeColor(colors.HexColor('#777777')); c.setLineWidth(.45)
+        c.line(right-153,y-3,right,y-3)
+    c.setFont('KoreanBold',10)
+    start = right-pdfmetrics.stringWidth(REPO,'KoreanBold',10)
+    c.drawRightString(start-6,126,'GitHub 주소:')
+    c.setFillColor(colors.HexColor('#065BC4')); c.drawString(start,126,REPO)
+    c.setStrokeColor(colors.HexColor('#065BC4')); c.line(start,124,right,124)
+    c.linkURL(REPO,(start,123,right,139),relative=0,thickness=0)
 
-page();heading(2,'데이터베이스 E-R 설계')
-p('기존 7개 테이블에 음원·모의 결제·차트 관계를 추가한 기본 11개 관계다. 다음 페이지에서 앨범·즐겨찾기·영상 6개 테이블을 확장해 최종 17개를 구성한다. 연결 테이블로 곡-가수, 목록-곡, 회원-목록의 다대다 관계를 표현한다.','small')
-d=Drawing(510,510)
-nodes={'MEMBER':(190,440),'PLAYLIST_LIKE':(10,440),'MEMBERSHIP_ORDER':(380,440),'PLAYLIST':(190,320),'SONG_ARTIST':(10,200),'PLAYLIST_SONG':(190,200),'SONG':(190,80),'ARTIST':(10,80),'SONG_MEDIA':(380,80),'MELON_CHART':(380,320),'MELON_CHART_ENTRY':(380,200)}
-sub={'MEMBER':'PK member_id','PLAYLIST_LIKE':'PK, FK member_id / playlist_id','MEMBERSHIP_ORDER':'PK order_id / FK member_id','PLAYLIST':'PK playlist_id / FK member_id','SONG_ARTIST':'PK, FK song_id / artist_id','PLAYLIST_SONG':'PK, FK playlist_id / song_id','SONG':'PK song_id / FK uploaded_by','ARTIST':'PK artist_id','SONG_MEDIA':'PK, FK song_id','MELON_CHART':'PK chart_at','MELON_CHART_ENTRY':'PK chart_at / chart_rank; FK song_id'}
-def edge(points,label,x,y):
- d.add(PolyLine(points,strokeColor=colors.HexColor('#A4A0AF'),strokeWidth=1));d.add(String(x,y,label,fontName='Korean',fontSize=8,fillColor=GRAY))
-edge([130,465,190,465],'N : 1',145,472);edge([310,465,380,465],'1 : N',334,472)
-edge([250,440,250,370],'1 : N',257,402);edge([70,440,70,345,190,345],'N : 1',85,352)
-edge([250,320,250,250],'1 : N',257,282);edge([250,130,250,200],'1 : N',257,162)
-edge([70,130,70,200],'1 : N',77,162);edge([190,105,155,105,155,225,130,225],'1 : N',135,170)
-edge([310,105,380,105],'1 : 0..1',326,92);edge([440,320,440,250],'1 : N',447,282)
-edge([310,115,345,115,345,225,380,225],'1 : N',348,162)
-edge([190,465,175,465,175,95,190,95],'1 : N',178,425)
-for name,(x,y) in nodes.items():
- fill=PALE if name in ('MEMBERSHIP_ORDER','SONG_MEDIA','MELON_CHART','MELON_CHART_ENTRY') else colors.white
- d.add(Rect(x,y,120,50,rx=6,ry=6,fillColor=fill,strokeColor=colors.HexColor('#BCB7C5'),strokeWidth=.8))
- d.add(String(x+6,y+31,name,fontName='KoreanBold',fontSize=8,fillColor=INK));d.add(String(x+6,y+13,sub[name],fontName='Korean',fontSize=5.9,fillColor=GRAY))
-d.scale(W/510,W/510);d.width=W;d.height=510*W/510;story.append(d)
-(ROOT/'docs/design').mkdir(exist_ok=True);renderSVG.drawToFile(d,str(ROOT/'docs/design/er-core.svg'))
-p('SONG_MEDIA: 음원 경로와 출처. MEMBERSHIP_ORDER: 회원별 결제·만료·취소 이력. MELON_CHART: 차트 기준 시각과 출처. MELON_CHART_ENTRY: 차트 시각별 1~100위, SONG 외래키와 멜론 곡 번호. 동일 곡은 차트가 바뀌어도 SONG 기본키를 유지한다. SONG.uploaded_by는 직접 업로드한 회원을 연결하며 설명은 SONG.description에 저장한다.','small')
 
-page();heading(3,'앨범·별 즐겨찾기 E-R 확장')
-p('이 페이지의 6개 신규 테이블을 앞의 11개 테이블에 연결하여 최종 17개 테이블을 구성했다. SONG과 MEMBER는 앞 그림에 있는 테이블이며 연결을 설명하기 위해 다시 표시했다.')
-d2=Drawing(510,420)
-extension={'SONG_VIDEO':(380,340),'SONG':(10,220),'MUSIC_CATALOG':(200,340),'SONG_DETAIL':(200,220),'ALBUM_INFO':(380,220),'SONG_CREDIT':(10,80),'SONG_FAVORITE':(200,80),'MEMBER':(380,80)}
-labels={'SONG_VIDEO':'PK, FK song_id / video metadata','SONG':'existing PK song_id','MEMBER':'existing PK member_id','MUSIC_CATALOG':'PK, FK song_id / is_active','SONG_DETAIL':'PK, FK song_id / FK album_id','ALBUM_INFO':'PK album_id','SONG_CREDIT':'PK song_id / role / order','SONG_FAVORITE':'PK, FK member_id / song_id'}
-def extedge(points,label,x,y):
- d2.add(PolyLine(points,strokeColor=colors.HexColor('#A4A0AF'),strokeWidth=1));d2.add(String(x,y,label,fontName='Korean',fontSize=8,fillColor=GRAY))
-extedge([70,270,70,365,200,365],'1 : 0..1',100,372)
-extedge([130,255,160,255,160,410,440,410,440,390],'1 : 0..1',330,417)
-extedge([130,245,200,245],'1 : 0..1',143,252)
-extedge([320,245,380,245],'N : 1',339,252)
-extedge([70,220,70,130],'1 : N',77,172)
-extedge([70,220,70,165,260,165,260,130],'1 : N',179,173)
-extedge([320,105,380,105],'N : 1',339,112)
-for name,(x,y) in extension.items():
- d2.add(Rect(x,y,120,50,rx=6,ry=6,fillColor=colors.white if name in ('SONG','MEMBER') else PALE,strokeColor=colors.HexColor('#BCB7C5'),strokeWidth=.8))
- d2.add(String(x+6,y+31,name,fontName='KoreanBold',fontSize=8,fillColor=INK));d2.add(String(x+6,y+13,labels[name],fontName='Korean',fontSize=5.9,fillColor=GRAY))
-d2.scale(W/510,W/510);d2.width=W;d2.height=420*W/510;story.append(d2)
-renderSVG.drawToFile(d2,str(ROOT/'docs/design/er-extensions.svg'))
-table([['테이블','역할'],['MUSIC_CATALOG','활성 보관함. is_active로 보관 곡과 화면 노출을 구분'],['ALBUM_INFO / SONG_DETAIL','앨범 사실과 곡-앨범 외래키. 발매일·장르·발매사·기획사·출처'],['SONG_CREDIT','곡별 작사/작곡/편곡을 역할과 순번으로 나누어 저장'],['SONG_FAVORITE','회원-곡 복합 기본키. 회원별 별 저장/해제와 재실행 후 유지'],['SONG_VIDEO','공식 영상 ID·채널·종류·확인 상태와 시각. SONG 외래키']],[160,W-160])
-p('공개 음악 정보는 150곡, 141개 앨범, 150개 곡-앨범 연결, 1,135개 크레딧 행이다. 개인 즐겨찾기는 공개 데이터 재현 SQL에서 제외한다.','small')
+story.append(Spacer(1,10))
+page()
+heading('목차')
+for title, number, detail in [
+    ('1 프로젝트 개요',3,'프로젝트 주제, 선정 이유와 주요 흐름'),
+    ('2 데이터베이스 설계',4,'17개 테이블 E-R Diagram과 주요 관계'),
+    ('3 Java JDBC 구현',6,'CRUD와 주요 코드 설명'),
+    ('4 주요 실행 화면',13,'보관함, 플레이리스트, 앨범, 재생과 업로드'),
+    ('5 실행 방법과 프로젝트 결과',19,'실행 파일, Oracle 설정, 검증과 제출 자료'),
+]:
+    story.append(Spacer(1,20))
+    row = Table([[Paragraph(title,styles['sub']),Paragraph(str(number),styles['sub'])]],colWidths=[W-30,30])
+    row.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),0)]))
+    story.append(row)
+    p(detail,'small')
+    story.append(Spacer(1,17))
 
-page();heading(4,'Java와 JDBC 구현')
-table([['구성','책임'],['MainFrame / AlbumDialog','음악 앱·앨범 정보·별 즐겨찾기, SwingWorker로 DB 작업 분리'],['LocalProfileService','이 PC의 개인 회원 생성·재사용, PBKDF2 인증'],['CatalogService / AlbumService','최신곡·개별 곡 추가, 앨범·발매일·작사/작곡 수집과 DB 캐시'],['DAO / PlaylistService','PreparedStatement, 자원 종료, 소유권·공개 범위·CRUD·순서 행 잠금'],['MusicLibraryService','보관함과 음원 LEFT JOIN, 재생 전 DB의 파일·이용권 조회'],['LocalAudioService / AudioPlayer','보유 MP3 연결과 길이 확인, 실제 PCM 출력, 60초 프레임 제한'],['MembershipService','DB 시각으로 만료 확인, UUID로 중복 결제 방지, 구매·취소 이력 보존'],['OnlineVideoPanel / Service','앱 중앙 임베드/공식 페이지 재생, DB 등급, 무료 60초/Plus 전체']],[155,W-155])
-p('데이터 정확성과 기존 자료 보존','sub')
-p('기존 예시 30건을 삭제하지 않는다. 차트 곡 ID는 1,000,000,000 + 멜론 곡 번호, 가수 ID는 2,000,000,000 + 멜론 가수 번호로 매핑한다. 원문에 없는 재생 길이·장르·발매일은 임의 생성하지 않는다. 길이는 NULL을 허용하도록 추가 SQL에서 변경하고 기존 양수 CHECK는 유지한다. MP3를 연결하면 확인한 길이를 DB에 기록한다.')
-p('CRUD 사용 위치','sub')
-p('새 플레이리스트 → INSERT, 내 플레이리스트·열기 → SELECT, 목록 카드 수정 → 제목·설명·공개 여부 UPDATE, 목록 카드 삭제 → DELETE를 수행한다. 상세의 곡 추가·제거와 위/아래 이동도 Oracle에 저장한다.')
-p('트랜잭션과 접근 제어','sub')
-p('소유자만 목록을 변경할 수 있고 다른 회원의 비공개 목록은 번호를 알아도 조회할 수 없다. 순서 교환은 부모 행 잠금과 사용하지 않는 양수 임시 순서로 처리하며 오류 시 롤백한다. 차트는 100곡 검증을 통과한 결과만 저장한다. 모의 결제는 회원 행 잠금과 주문 UUID로 중복을 막고 취소 기록을 남긴다.')
-p('DB 접속 정보·개인 인증 정보·사용자 연결 음원은 공개 Git에 포함하지 않는다. 결제 성공 여부와 플레이리스트는 로컬 JSON이 아니라 Oracle에서 조회한다.','small')
+page()
+heading('1 프로젝트 개요')
+sub('프로젝트 주제')
+p('음악 플레이리스트 공유 시스템 <b>muse</b>는 Java Swing과 Oracle JDBC로 구현한 데스크톱 음악 프로그램이다. 실제 곡과 앨범 정보를 조회하고, 원하는 곡을 플레이리스트로 만들어 공유한다.')
+p('별 버튼으로 즐겨찾기를 저장하고 앨범 커버를 눌러 발매일과 작사·작곡·편곡 정보를 확인한다. 공식 영상은 새 창 없이 앱 안에서 재생한다. 직접 보유한 MP3도 필수 정보를 작성하여 등록할 수 있다.')
+sub('주제 선정 이유')
+p('음악 서비스에는 회원, 곡, 가수, 앨범, 플레이리스트가 연결된다. 이 관계를 데이터베이스로 설계하고 화면의 조작이 Oracle에 저장되도록 구현하면 E-R 설계와 JDBC CRUD의 연결을 확인할 수 있다고 생각하여 선정하였다.')
+p('특히 플레이리스트의 곡 순서, 회원별 즐겨찾기, 모의 이용권을 저장하면서 외래키, 중복 방지와 트랜잭션 처리도 함께 적용하였다.')
+sub('주요 흐름')
+table([['구분','사용자가 하는 일'],['음악 탐색','제목·가수·앨범으로 검색하고 앨범 상세와 크레딧을 확인한다.'],['플레이리스트 관리','목록을 생성·조회·수정·삭제하고 곡을 담거나 순서를 변경한다.'],['음악 재생','공식 영상 또는 업로드 MP3를 듣고 자동 이어듣기·반복·셔플을 사용한다.'],['음악 업로드','MP3와 곡의 모든 필수 정보를 등록하여 개인 보관함에 저장한다.']],[108,W-108])
+p('개발 환경: IntelliJ IDEA 2025.3.3 / Java 17 / Maven / Swing + FlatLaf / Oracle XE / ojdbc11 / JCEF / Java Sound + MP3SPI','small')
 
-page();heading(5,'로그인 없이 열리는 음악 홈');image('13_home_live.png',370)
-p('실제 Oracle에 연결한 홈 화면이다. 실제 곡 제목·가수·앨범 커버를 표시한다. 커버를 누르면 앨범 상세가 열린다. 왼쪽에서 곡과 개인/공개 목록으로 이동하며 하단 플레이어는 화면을 바꾸어도 유지된다.')
-p('색상·글꼴·버튼·표·입력란은 theme/muse.properties에서 관리한다. 차트 커버는 원문 URL에서 비동기로 가져오며 실패하면 앱의 자체 그래픽을 표시한다. 화면의 TOP100 문구를 제거하고 추가 수집곡까지 보관함에 표시한다.','small')
+core, extension = build_diagrams(ROOT,W)
+page()
+heading('2 데이터베이스 설계')
+p('기존 과제의 회원·가수·곡·플레이리스트 관계를 유지하고 음원, 모의 결제와 곡 정보를 확장하였다. 전체 테이블은 17개이며, 이 페이지의 11개와 다음 페이지의 6개로 나누어 표시하였다.')
+story.append(core)
+p('음악 플레이리스트 공유 시스템 기본 E-R Diagram','caption')
+sub('주요 관계')
+p('한 회원은 여러 플레이리스트를 소유한다. PLAYLIST_SONG은 목록과 곡의 다대다 관계를 연결하며 play_order에 수록 순서를 저장한다. SONG_ARTIST는 곡과 가수를 연결한다. PK는 기본키, FK는 외래키를 뜻한다.','small')
+p('MEMBERSHIP_ORDER에는 회원별 모의 구매·만료·취소를 저장한다. SONG.uploaded_by는 직접 업로드한 회원을 가리킨다. 기존 예시 데이터 30건도 보존하였다.','small')
 
-page();heading(6,'실제 곡 검색과 목록 담기');image('14_library_live.png',290);image('16_playlist_live.png',260)
-p('상단은 음악 보관함 150곡 조회와 필터 화면이다. 제목·가수·앨범으로 검색하며 즐겨찾기로 필터링하고 재생 확인/제한 상태를 구분한다. 하단은 실제 곡을 새 플레이리스트에 담은 상세 화면이다. 음원 미연결 곡도 검색·담기·정렬할 수 있다.','small')
+page()
+heading('2.1 앨범·즐겨찾기·영상 관계')
+p('아래 6개 테이블을 기본 설계에 연결하였다. SONG과 MEMBER는 앞 그림의 테이블이며 관계 설명을 위해 다시 표시한 것이다.')
+story.append(extension)
+p('앨범 정보·즐겨찾기·공식 영상 확장 E-R Diagram','caption')
+table([['테이블','저장하는 내용'],['MUSIC_CATALOG','화면에 표시할 곡과 활성 여부'],['ALBUM_INFO / SONG_DETAIL','앨범명·발매일·장르·발매사와 곡-앨범 연결'],['SONG_CREDIT','곡별 작사·작곡·편곡 담당자와 표시 순서'],['SONG_FAVORITE','회원별 곡 즐겨찾기. 회원과 곡을 복합 기본키로 사용'],['SONG_VIDEO','공식 영상 ID·채널·확인 상태와 확인 시각']],[164,W-164])
 
-page();heading(7,'플레이리스트 CRUD와 순서 변경');image('15_my_playlist_live.png',270);image('17_reorder_live.png',255)
-p('생성한 목록의 제목·설명·공개 여부를 수정하고 곡을 추가·제거·이동할 수 있다. 전체 재생·선택 곡 듣기로 시작하면 DB 수록 순서대로 자동 이어듣기한다. 위·아래 이동은 실제 DB의 play_order를 변경한다. 공개 목록의 좋아요와 취소도 저장된다. 삭제 시 목록 연결과 좋아요를 정리하며 곡·가수 원본은 보존한다.','small')
+page()
+heading('3 Java JDBC 구현')
+sub('3.1 화면과 데이터 처리 구조')
+p('화면에서 입력받은 내용을 Service에서 검사하고 DAO가 JDBC로 Oracle에 전달한다. 조회 결과는 Java 객체로 바꿔 화면에 표시한다. 따라서 플레이리스트와 즐겨찾기는 앱을 다시 실행해도 DB에 남아 있다.')
+table([['구성','역할'],['App / MainFrame','실행 진입점과 음악 앱 화면. DB 작업은 SwingWorker로 분리'],['Database / Jdbc','접속 설정 읽기, JDBC 연결, PreparedStatement와 자원 정리'],['PlaylistService / PlaylistDao','목록 CRUD, 소유자 확인, 수록 순서와 트랜잭션'],['MusicUploadService','필수 정보와 MP3 검사, 곡·가수·앨범·파일 연결 저장'],['MembershipService / PlaybackPolicy','Oracle 이용권 상태 조회와 무료 60초·Plus 전체 재생 정책'],['PlaybackQueue / OnlineVideoPanel','자동 다음 곡, 반복·셔플과 앱 내부 영상 재생']],[183,W-183])
+sub('플레이리스트 CRUD')
+table([['기능','SQL','화면에서 확인하는 결과'],['등록','INSERT','새 플레이리스트를 저장하면 내 목록에 표시된다.'],['조회','SELECT','목록을 열면 제목·설명과 저장된 순서의 곡이 표시된다.'],['수정','UPDATE','제목·설명·공개 여부와 곡 순서를 바꾸면 DB에 반영된다.'],['삭제','DELETE','목록 또는 수록 곡을 삭제하면 해당 연결이 제거된다.']],[58,66,W-124])
+p('이하의 코드는 현재 Java 소스에서 직접 발췌하였다. 왼쪽 숫자는 원본 파일의 행 번호이며, 설명은 보고서에만 추가하였다.','small')
 
-page();heading(8,'무료 1분과 모의 Plus 결제');image('18_free_pass_live.png',260);image('19_paid_pass_live.png',260)
-p('영상과 연결한 음원은 무료 상태에서 첫 60초까지 재생한다. Plus 30일 이용권은 표시 금액 4,900원의 과제용 모의 결제이며 실제 청구액은 0원이다. 구매 후 Oracle의 결제 이력과 유효기간을 읽어 전체 길이 재생을 허용한다. 멜론 스트리밍 권한은 포함하지 않는다.','small')
+page()
+heading('3.2 JDBC 연결과 SQL 매개변수')
+sub('Oracle 연결 - Database.java')
+code('config/Database.java',45,55)
+p('db.properties에서 읽은 URL·사용자·비밀번호를 검사한 뒤 DriverManager.getConnection으로 연결한다. 연결 대기와 응답 제한 시간을 두어 DB에 연결할 수 없을 때 무한히 기다리지 않도록 하였다. 실제 비밀번호는 소스에 작성하지 않는다.')
+sub('PreparedStatement - Jdbc.java')
+code('dao/Jdbc.java',14,25)
+p('SQL의 ? 자리에 setObject로 입력값을 바인딩한다. 예를 들어 제목을 SQL 문자열에 직접 이어 붙이지 않고 별도의 값으로 전달한다. 실행 대기 시간을 설정하고 준비 중 오류가 발생하면 Statement도 닫는다.')
+p('조회는 executeQuery와 ResultSet을, 추가·수정·삭제는 executeUpdate를 사용한다. Connection, PreparedStatement와 ResultSet은 try-with-resources로 정리한다.')
 
-page();heading(9,'앱 안의 뮤비와 등급별 재생');image('28_in_app_mv_live.jpg',310);image('21_cancelled_pass_live.png',180)
-p('재생 버튼을 누르면 새 창 없이 앱 중앙에서 공식 영상을 재생한다. 오른쪽 추천 목록·댓글 영역이 없다. 무료는 60초에서 멈추며 모의 Plus는 전체 길이를 재생한다. 구매 후 62초 이후 재생과 취소 후 제한 복귀를 확인했다. 활성 150곡 모두 재생 확인했다. 임베드 제한 곡은 공식 페이지의 표준 전체화면으로 표시한다. 전체 곡과 내 목록에 전체/한 곡 반복과 셔플을 적용한다. 기본 전체 반복은 마지막 곡에서 첫 곡으로 돌아간다. 무료 60초 제한은 자동 넘김으로 처리하지 않는다.','small')
-p('결제 취소는 CANCELLED 이력으로 유지된다. 다른 유효 주문이 없으면 무료 상태로 돌아가며 기존 재생을 중지하고 권한을 다시 조회한다.','small')
-p('꿈꾸던 어른이 되었나요?는 짧은 쇼츠 대신 공식 배급 원곡(3분 27초)으로 수정했다. 원곡에서도 무료 제한과 모의 Plus 전체 재생을 확인했다.','small')
+page()
+heading('3.3 플레이리스트 등록·수정·삭제')
+sub('등록 - PlaylistDao.create()')
+code('dao/PlaylistDao.java',91,104)
+p('Oracle 시퀀스에서 목록 번호를 받은 뒤 제목·설명·공개 여부·회원 번호를 INSERT한다. 화면의 ‘새 플레이리스트’ 저장이 이 메서드로 연결된다.','small')
+sub('수정과 삭제 - PlaylistDao.edit() / delete()')
+code('dao/PlaylistDao.java',106,121)
+p('UPDATE와 DELETE 조건에 목록 번호와 회원 번호를 함께 사용한다. 다른 회원의 목록을 수정하거나 삭제하지 않게 하기 위해서다. 목록 삭제 시 연결된 수록 곡과 좋아요도 외래키 설정에 따라 정리되며 SONG 원본은 유지한다.','small')
+p('조회는 mine()의 SELECT와 detail()의 상세 조회를 사용한다. 화면에서 목록을 다시 열어 변경 결과가 Oracle에 저장된 것을 확인하였다.','small')
 
-page();heading(10,'앨범 커버로 보는 발매·크레딧');image('25_album_info_live.png',475)
-p('하단 플레이어의 NEON 커버를 클릭하여 실제로 열린 창이다. 앨범 제목·아티스트·발매일·유형·장르·발매사·기획사와 선택한 곡의 작사·작곡·편곡을 표시한다. 곡마다 크레딧이 다르므로 앨범 정보와 선택 곡 크레딧을 구분한다.')
-p('정보는 원본 곡/앨범 페이지에서 필요한 사실만 추출하여 DB에 저장한다. 다음 열기에는 DB 캐시를 사용하고 정보 새로고침으로 갱신할 수 있다. 원문에 없는 값은 임의 생성하지 않고 “제공된 정보 없음”으로 표시한다. 가사와 상업 음원은 수집하지 않았다.','small')
+page()
+heading('3.4 트랜잭션과 소유자 확인')
+sub('성공 시 COMMIT, 실패 시 ROLLBACK')
+code('service/PlaylistService.java',28,44)
+p('자동 커밋을 끄고 하나의 작업을 실행한다. 모든 처리가 성공하면 commit하고, SQL 오류나 실행 중 예외가 발생하면 rollback하여 중간 변경이 남지 않게 한다. 여러 곡의 순서를 바꾸는 작업에도 같은 방식을 사용한다.')
+sub('목록 수정에 트랜잭션 적용')
+code('service/PlaylistService.java',114,123)
+p('입력한 제목과 설명을 먼저 검사하고, owner()에서 현재 회원의 목록인지 확인한다. owner()는 목록의 소유 행을 잠그므로 같은 목록에 대한 동시 변경도 순서대로 처리한다. 이후 DAO의 UPDATE를 실행한다.')
+p('예를 들어 수록 곡 이동 중 오류가 나면 일부 순서만 바뀐 상태를 저장하지 않는다. 소유권·동시 변경·롤백은 실제 Oracle 통합 검사로 확인하였다.','small')
 
-page();heading(11,'별 즐겨찾기 저장과 해제');image('23_favorite_library_live.png',270);image('26_album_unfavorite_live.png',240)
-p('하단 플레이어·곡 목록·앨범 창의 별을 누르면 SONG_FAVORITE에 저장하고 다시 누르면 해제한다. 왼쪽 즐겨찾기 곡에서 모아 볼 수 있으며 프로그램을 다시 켜도 DB의 별 상태를 읽는다. 다른 회원의 즐겨찾기에는 영향을 주지 않는다.','small')
-p('상단은 별표한 곡을 모아 보는 화면이고, 하단은 앨범 창에서 즐겨찾기를 해제한 모습이다. 홈의 곡 수 문구와 좋아요한 목록 메뉴, 곡 가져오기 및 연결 설정 버튼을 제거하여 음악 탐색과 개인 보관함에 집중하도록 정리했다.','small')
+page()
+heading('3.5 음악 업로드 필수값과 저장')
+sub('제목·장르·발매일 등 모든 항목 검사')
+code('service/MusicUploadService.java',33,54)
+p('AuthService.text의 마지막 인자 true는 필수 입력을 뜻한다. 발매일은 YYYY-MM-DD 형식을 검사하고 LocalDate.parse로 실제 존재하는 날짜인지 확인한다. MP3도 확장자·크기뿐 아니라 실제 디코딩과 재생 길이를 검사한다.','small')
+sub('DB 저장 실패 시 복사 파일도 정리')
+code('service/MusicUploadService.java',158,168)
+p('곡·가수·앨범·크레딧·보관함·파일 연결을 한 트랜잭션으로 저장한다. 실패하면 DB를 롤백하고 이 작업에서 복사한 MP3도 삭제한다. 업로드한 곡의 소유자는 Oracle에 저장하므로 다른 회원에게 노출되지 않는다.','small')
 
-page();heading(12,'검증 결과와 실행 방법')
-table([['검증','결과'],['Java 17 Maven package','실행 JAR 생성 성공, 실제 Oracle 포함 29 tests / failures 0 / errors 0'],['CoreTest 3개','해시·salt·DEMO 인증 거부·입력 검증'],['PlaybackTest 4개','무료·유료·만료/취소 정책, CC0 MP3 4개 실제 디코딩'],['OracleIntegrationTest 1개','CRUD·접근 제어·좋아요·순서·동시 변경·롤백·원본 보존'],['MusicOracleTest 1개','자동 보관함 재사용, 보관함 조회, 중복 결제·취소·재구매'],['MelonChartTest 2개','실제 수집 스냅샷 파싱, 부분 차트·중복 순위 거부'],['LocalAudioOracleTest 1개','실제 MP3 연결·길이 확인·음원 없는 곡 재생 거부'],['AlbumFactsTest 2개','실제 발매일·다중 작사/작곡·필수 정보·최신곡 파싱'],['FavoriteOracleTest 3개','별 저장/해제·회원 분리·중복 방지, 상세 갱신 롤백, 재수집 중복 방지'],['OnlineVideoTest / OracleTest 3개','영상 주소 검증, 150곡 DB 연결·외래키·저장 ID 조회']],[155,W-155])
-p('IntelliJ 실행','sub')
-p('① pom.xml을 Maven 프로젝트로 열고 SDK를 Java 17로 설정한다.<br/>② 빈 스키마에서만 sql/22_full_setup.sql을 SQL Developer F5로 실행한다. 기존 DB에서는 전체 설치를 재실행하지 않는다.<br/>③ config/db.properties.example을 복사하여 접속 정보를 설정한다.<br/>④ App.main()을 실행한다. 빌드 후에는 run.bat으로 실행할 수 있다.')
-p('제출 자료와 출처','sub')
-p('공개 저장소: https://github.com/yumin0117/JavaTermProject<br/>보고서 PDF·E-R SVG·주요 화면·Java 소스·SQL Developer 최종 17개 테이블 DDL 내보내기 21·빈 스키마용 통합 설치 SQL 22를 포함한다. 표지는 예시처럼 중앙 제목과 오른쪽 아래 작성란을 배치하고 인적사항 6항목은 직접 작성하도록 비웠다. 제출 커밋명은 “★ 기말과제제출 ★”이다.','small')
-p('차트: https://www.melon.com/chart/index.htm (2026.11.26 11:00 KST)<br/>파서: https://jsoup.org / 테마: https://www.formdev.com/flatlaf/<br/>오디오 검증: https://archive.org/details/musopen-chopin (CC0 1.0)<br/>영상 API: https://developers.google.com/youtube/iframe_api_reference','small')
-page();heading(13,'필수 정보를 작성하는 음악 업로드');image('31_upload_form.png',520)
-p('오른쪽 위 음악 업로드에서 MP3 파일과 모든 항목을 작성한다. 제목·아티스트·앨범·유형·장르·발매일·설명·작사·작곡·편곡을 필수로 검사한다. 날짜는 YYYY-MM-DD이며 크레딧이 해당하지 않으면 해당 없음으로 작성한다.')
-p('100MB 이하의 실제 MP3를 확인한 뒤 파일을 개인 폴더로 복사하고 곡·가수·앨범·크레딧·보관함 연결을 하나의 Oracle 트랜잭션으로 저장한다. 빈 값, 잘못된 날짜, 가짜 파일, DB 오류는 등록하지 않는다.','small')
+page()
+heading('3.6 자동 다음 곡·반복·셔플')
+sub('재생 대기열 - PlaybackQueue.next()')
+code('model/PlaybackQueue.java',94,112)
+p('한 곡 반복에서는 자연 종료 시 현재 곡을 다시 선택한다. 다음 곡이 있으면 위치를 한 칸 이동한다. 마지막 곡에서 반복 끄기는 멈추고, 전체 반복은 위치를 0으로 돌려 첫 곡부터 재생한다.')
+p('셔플이 켜져 있으면 다음 바퀴의 순서를 다시 섞는다. 직전 곡이 새 바퀴의 첫 곡으로 나오면 위치를 바꾸어 같은 곡이 연달아 선택되지 않게 한다. 수동 다음 버튼은 한 곡 반복 상태에서도 다른 곡으로 넘어간다.')
+sub('무료·Plus 재생 길이 - PlaybackPolicy.limit()')
+code('audio/PlaybackPolicy.java',23,25)
+p('Oracle에서 읽은 이용권이 유효하면 곡 전체 길이를 허용하고, 무료 상태면 최대 60초만 허용한다. Plus는 과제용 모의 결제로 구현하였으며 실제 청구액은 0원이다. 영상 플레이어에도 같은 무료 제한을 적용한다.')
 
-page();heading(14,'업로드한 곡의 보관함과 앨범 소개');image('32_uploaded_library.png',245);image('33_uploaded_album.png',320)
-p('등록한 곡은 보관함에서 검색되고 앨범 정보에 발매일·장르·설명·크레딧이 표시된다. 즐겨찾기·내 플레이리스트 담기·자동 이어듣기를 지원한다. 업로드 MP3의 무료 60초 정지, 모의 Plus 전체 재생, 실제 종료 후 다음 업로드 곡으로의 이동을 확인했다.','small')
-p('기존 검사에 필수값·날짜 2개와 실제 Oracle 업로드·롤백·회원 분리·공개 SQL 제외 2개를 더해 24개 검사가 통과했다. 개인 음원·곡 정보는 공개 Git에 넣지 않는다. 이 화면은 검증용 임시 자료이며 확인 후 정리했다.','small')
-page();heading(15,'전체 반복·한 곡 반복·순서 섞기')
-p('하단 반복 버튼으로 전체 반복 → 한 곡 반복 → 반복 끄기를 선택한다. 기본 전체 반복은 마지막 곡에서 첫 곡으로 이어진다. 순서 섞기는 현재 곡을 끊지 않고 재생 순서만 바꾸며, 끄면 저장된 순서로 돌아간다.')
-p('전체 반복','sub');image('34_repeat_all.png',80)
-p('한 곡 반복 · 숫자 1 표시','sub');image('35_repeat_one.png',80)
-p('반복 끄기 · 마지막 곡에서 정지','sub');image('36_repeat_off.png',80)
-p('순서 섞기 켜짐 · 현재 곡 유지','sub');image('37_shuffle_on.png',80)
-p('실제 MP3와 앱 내부 공식 영상에서 반복을 확인했다. 셔플은 한 바퀴의 곡을 중복하지 않으며 새 바퀴에서 직전 곡을 연달아 선택하지 않는다. 무료 60초 정지는 반복/자동 넘김으로 처리하지 않는다.','small')
-p('재생 순서·반복·셔플의 경계 조건 5개를 추가하여 총 29개 검사가 통과했다. 불필요한 Java 주석을 정리하고 비동기 종료 이벤트 보호 설명만 남겼다.','small')
-out=ROOT/'docs/기말보고서_2601110285_김유민.pdf'
-doc=SimpleDocTemplate(str(out),pagesize=A4,rightMargin=50,leftMargin=50,topMargin=48,bottomMargin=60,title='muse - 음악 플레이리스트 공유 시스템',author='')
-doc.build(story,onFirstPage=cover,onLaterPages=footer);print(out)
-import xml.etree.ElementTree as ET
-ns='http://www.w3.org/2000/svg';ET.register_namespace('',ns)
-combined=ET.Element('{'+ns+'}svg',width='510',height='970',viewBox='0 0 510 970')
-for name,y in [('er-core.svg',0),('er-extensions.svg',515)]:
- group=ET.parse(ROOT/'docs/design'/name).getroot();group.set('x','0');group.set('y',str(y));combined.append(group)
-ET.ElementTree(combined).write(ROOT/'docs/design/er-final.svg',encoding='utf-8',xml_declaration=True)
+page()
+heading('3.7 실행 진입점과 종료 이벤트')
+sub('앱을 시작하는 파일 - App.java')
+code('App.java',10,16)
+p('실행 클래스는 <b>kr.ac.yumin.playlist.App</b>이다. main()이 Swing 이벤트 스레드에서 테마를 적용한 뒤 MainFrame을 표시한다. IntelliJ에서 실행할 Java 파일도 이 App.java이다.')
+sub('한 번의 곡 종료에 한 번만 다음 곡 선택')
+code('ui/MainFrame.java',1074,1083)
+p('실제 재생 종료이며 무료 제한 정지가 아닐 때만 next(true)를 호출한다. endHandled는 이전 곡의 종료 알림이 반복되어 여러 곡을 한꺼번에 건너뛰지 않도록 하는 변수다.')
+table([['재생 상황','동작'],['곡이 자연스럽게 끝남','반복·셔플 설정에 따라 다음 재생을 결정'],['무료 60초 제한','현재 곡을 멈춤. 다음 곡으로 자동 이동하지 않음'],['일시정지·로딩·광고·오류','곡 종료로 처리하지 않음'],['내 플레이리스트에서 시작','Oracle에 저장한 play_order 순서로 대기열을 구성']],[155,W-155])
+
+page()
+heading('4 주요 실행 화면')
+sub('4.1 홈과 음악 보관함')
+p('로그인 화면 없이 개인 보관함으로 시작한다. 홈의 앨범 커버와 재생 버튼으로 음악을 탐색한다. 기본 곡 정보는 Oracle에서 조회한다.')
+image('13_home_live.png','홈 화면과 하단 고정 플레이어',220)
+p('전체 곡에서는 제목·가수·앨범으로 검색하고 즐겨찾기 곡을 모아 볼 수 있다. 선택한 곡을 플레이리스트에 담을 수 있다.')
+image('14_library_live.png','실제 곡 조회와 검색 화면',220)
+
+page()
+heading('4.2 플레이리스트 CRUD와 순서 변경')
+p('새 플레이리스트를 생성하면 내 목록에 표시된다. 카드의 수정·삭제 버튼으로 제목·설명·공개 여부를 바꾸거나 목록을 삭제한다.')
+image('15_my_playlist_live.png','생성한 플레이리스트와 수정·삭제 버튼',232)
+p('상세 화면에서는 곡 담기·제거와 위·아래 이동을 사용한다. 전체 재생 또는 선택 곡 듣기를 누르면 저장된 순서로 자동 이어듣기를 시작한다.')
+image('17_reorder_live.png','목록 상세와 Oracle에 저장되는 곡 순서 변경',232)
+
+page()
+heading('4.3 앨범 정보와 별 즐겨찾기')
+p('앨범 커버를 누르면 발매일·유형·장르·발매사·기획사와 선택 곡의 작사·작곡·편곡 정보를 확인할 수 있다.')
+image('25_album_info_live.png','앨범 정보와 곡별 크레딧',270)
+p('별 버튼으로 즐겨찾기를 저장하거나 해제한다. 즐겨찾기는 SONG_FAVORITE에 회원별로 저장되며 다시 실행해도 유지된다.')
+image('23_favorite_library_live.png','즐겨찾기 곡만 조회한 보관함',215)
+
+page()
+heading('4.4 앱 내부 영상과 모의 이용권')
+p('재생 버튼을 누르면 앱 중앙에서 공식 영상이 재생된다. 새 창이나 외부 브라우저를 열지 않고 하단 재생·이전·다음·음량 버튼을 사용한다.')
+image('28_in_app_mv_live.jpg','앱 안에서 재생 중인 공식 영상',260)
+p('무료 등급은 60초에서 멈춘다. Plus 모의 구매가 Oracle에 저장되면 전체 재생을 허용하고 취소·만료 시 무료 제한으로 돌아간다. 실제 결제는 발생하지 않는다.')
+image('19_paid_pass_live.png','Oracle에 저장된 Plus 모의 이용권',205)
+p('표준 YouTube 컨트롤·광고는 유지한다. 곡별 공식 영상 ID를 저장하며 영상 파일이나 상업 MP3를 추출하여 배포하지 않는다.','small')
+
+page()
+heading('4.5 필수 정보를 작성하는 음악 업로드')
+p('오른쪽 위 음악 업로드를 누르고 MP3와 모든 정보를 작성한다. 누락된 항목이나 잘못된 날짜·재생 불가 파일은 등록하지 않는다.')
+image('31_upload_form.png','제목·장르·설명·발매일·크레딧 필수 입력',270)
+p('등록이 완료되면 개인 보관함에서 검색하고 앨범 설명·즐겨찾기·플레이리스트·실제 재생으로 연결할 수 있다.')
+image('32_uploaded_library.png','Oracle 저장 후 보관함에 표시된 업로드 곡',190)
+p('위 화면은 임시 검증 자료이다. 확인 후 임시 회원·곡·파일을 정리하였으며 사용자 음원은 공개 Git에 포함하지 않는다.','small')
+
+page()
+heading('4.6 전체 반복·한 곡 반복·순서 섞기')
+p('하단 반복 버튼으로 전체 반복 → 한 곡 반복 → 반복 끄기를 선택한다. 기본 전체 반복은 마지막 곡이 끝나면 맨 위 곡부터 다시 재생한다.')
+image('34_repeat_all.png','전체 반복 - 마지막 곡에서 첫 곡으로 이동',75)
+image('35_repeat_one.png','한 곡 반복 - 숫자 1 표시',75)
+image('36_repeat_off.png','반복 끄기 - 마지막 곡에서 정지',75)
+image('37_shuffle_on.png','순서 섞기 - 현재 곡은 유지',75)
+p('셔플을 끄면 원래 목록 순서로 돌아간다. 내 플레이리스트·전체 곡·즐겨찾기·업로드 MP3에 같은 규칙을 적용한다. 무료 제한 정지는 자동 다음 곡이나 반복으로 처리하지 않는다.')
+
+page()
+heading('5 실행 방법과 프로젝트 결과')
+sub('5.1 어떤 파일로 실행하는가')
+p('<b>이 PC에서는 프로젝트 폴더의 run.bat을 더블클릭하면 실행된다.</b> 이 파일이 프로젝트 폴더로 이동한 뒤 빌드된 JAR을 Java로 실행한다.')
+p(escape((ROOT/'run.bat').as_posix()),'small')
+table([['구분','실행 파일 또는 값'],['바로 실행','JavaTermProject/run.bat'],['IntelliJ Java 파일','src/main/java/kr/ac/yumin/playlist/App.java'],['실행 클래스','kr.ac.yumin.playlist.App'],['빌드 결과 파일','target/JavaTermProject-1.0.0.jar'],['필요한 Java 버전','JDK 17']],[120,W-120])
+sub('IntelliJ IDEA 2025.3.3에서 실행')
+p('① File → Open에서 프로젝트의 <b>pom.xml</b>을 Maven 프로젝트로 연다.<br/>② Project SDK를 <b>JDK 17</b>로 설정하고 Maven 의존성을 불러온다.<br/>③ 다음 페이지의 Oracle 초기 설정을 완료한다.<br/>④ App.java의 main() 왼쪽 실행 버튼을 눌러 <b>Run App.main()</b>을 선택한다.<br/>⑤ 실행 설정의 작업 디렉터리는 <b>JavaTermProject 프로젝트 루트</b>로 지정한다.')
+sub('JAR을 만들어 실행하는 방법')
+p('Maven 창에서 Lifecycle → package를 실행하거나 프로젝트 폴더에서 다음 명령을 사용한다.')
+story.append(CodeBlock(['mvn package','java -jar target/JavaTermProject-1.0.0.jar'],1))
+story.append(Spacer(1,10))
+p('run.bat에서 JAR이 없다는 안내가 나오면 먼저 package를 실행한다. 온라인 영상은 인터넷이 필요하고 첫 실행 시 JCEF 구성 요소를 내려받는다.','small')
+
+page()
+heading('5.2 Oracle 설정과 SQL 실행')
+sub('새 PC의 빈 스키마에 초기 데이터 구성')
+p('① Oracle XE와 SQL Developer를 준비하고 실습 계정에 연결한다.<br/>② <b>sql/22_full_setup.sql</b>을 UTF-8로 연다.<br/>③ SQL Developer에서 <b>F5(스크립트 실행)</b>를 눌러 테이블·시퀀스·공개 곡과 영상 연결을 구성한다.<br/>④ <b>config/db.properties.example</b>을 복사하여 <b>config/db.properties</b>로 저장한다.<br/>⑤ 해당 PC의 Oracle URL·사용자·비밀번호를 입력한 뒤 앱을 실행한다.')
+p('<b>이미 프로젝트 데이터가 있는 현재 DB에는 22번 전체 설치를 다시 실행하지 않는다.</b> 기존 설치의 변경은 필요한 추가 SQL만 적용한다. 21번 파일은 SQL Developer 내보내기 마법사에서 생성한 17개 테이블 DDL 원문이다.')
+sub('접속 설정 작성 예시')
+story.append(CodeBlock(['db.url=jdbc:oracle:thin:@localhost:1521:xe','db.username=YOUR_ORACLE_USER','db.password=YOUR_ORACLE_PASSWORD'],1))
+story.append(Spacer(1,10))
+p('위 사용자와 비밀번호는 입력 위치를 보여 주는 예시이다. 실제 값은 자신의 Oracle 계정으로 작성한다. SQL Developer의 연결 이름 c__dbsoft와 실제 사용자명 c##dbsoft는 서로 다르다.','small')
+sub('주요 파일과 제출 자료')
+table([['파일','용도'],['sql/21_upload_schema_sqldeveloper_export.sql','교수님이 요구한 SQL Developer export 원본'],['sql/22_full_setup.sql','빈 스키마용 통합 설치. 기존 SQL 13개를 실행 순서대로 합침'],['docs/design/er-final.svg','최종 17개 테이블 E-R Diagram'],['docs/기말보고서_2601110285_김유민.pdf','본 보고서 PDF'],['README.md','실행·기능·검증과 파일 안내']],[258,W-258])
+p('실제 DB 비밀번호·개인 인증 정보·모의 주문·개인 즐겨찾기·사용자 MP3는 공개 저장소와 공개 데이터 SQL에서 제외하였다.','small')
+
+page()
+heading('5.3 검증 결과와 프로젝트 결과')
+p('Java Swing에서 조작한 플레이리스트의 생성·조회·수정·삭제가 Oracle에 반영되는 것을 확인하였다. 필수 정보를 갖춘 음악 업로드, 회원별 즐겨찾기, 모의 이용권과 자동 이어듣기를 함께 구현하였다.')
+sub('검증 결과')
+table([['검사','개수','확인 내용'],['Core / Playback',7,'입력·인증 해시·등급 정책·실제 MP3 디코딩'],['OracleIntegration',1,'CRUD·권한·동시 변경·롤백·기존 자료 보존'],['MusicOracle / LocalAudioOracle',2,'개인 보관함·모의 결제·음원 연결'],['MelonChart / AlbumFacts',4,'곡·앨범 정보 파싱과 데이터 검증'],['FavoriteOracle',3,'별 저장·해제·회원 분리·중복 방지'],['OnlineVideo / OnlineVideoOracle',3,'영상 주소와 150곡 DB 연결·외래키'],['MusicUpload / MusicUploadOracle',4,'모든 필수값·날짜·MP3 저장·실패 정리·비공개'],['PlaybackQueue',5,'끝→처음·반복·셔플·빈 목록·수동 다음'],['합계',29,'failures 0 / errors 0']],[190,36,W-226])
+p('2026-11-30에 실제 Oracle을 포함한 29개 자동 검사가 통과하였다. MP3와 앱 내부 공식 영상의 재생·무료 제한·Plus·반복·셔플은 별도 실행 검사로 확인하였다. 활성 150곡 전체의 영상 재생 확인 기록은 2026-11-27 기준이다. 외부 게시 상태가 바뀌면 영상 주소를 다시 확인해야 한다.','small')
+sub('제출 및 자료 출처')
+p('공개 저장소: <link href="'+REPO+'" color="#065BC4">'+REPO+'</link><br/>저장소 이름은 JavaTermProject이며 PDF·Java 소스·SQL을 포함한다. 제출 커밋명은 <b>★ 기말과제제출 ★</b>이다. 표지의 인적사항 6항목은 직접 작성할 수 있도록 비워 두었다.','small')
+p('곡·앨범 정보: melon.com (2026.11.26 수집 자료)<br/>영상 구현: developers.google.com/youtube/iframe_api_reference<br/>GUI: formdev.com/flatlaf / github.com/jcefmaven/jcefmaven<br/>오디오 엔진 검증용 CC0 자료: archive.org/details/musopen-chopin (기본 보관함 제외)','small')
+
+out = ROOT/'docs/기말보고서_2601110285_김유민.pdf'
+doc = SimpleDocTemplate(str(out), pagesize=A4, rightMargin=50,leftMargin=50,topMargin=55,bottomMargin=50,title='음악 플레이리스트 공유 시스템 보고서',author='')
+doc.build(story,onFirstPage=cover,onLaterPages=footer)
+import json
+(ROOT/'tmp').mkdir(exist_ok=True)
+(ROOT/'tmp/report-code-excerpts.json').write_text(json.dumps([{'file':f,'first':a,'last':b,'source':s} for f,a,b,s in code_sources],ensure_ascii=False,indent=2),encoding='utf-8')
+print(out)
