@@ -15,3 +15,4 @@ sql/12_final_schema_sqldeveloper_export.sql -text -diff
 *.jpg binary
 sql/15_video_schema_sqldeveloper_export.sql -text -diff
 sql/18_catalog_schema_sqldeveloper_export.sql -text -diff
+sql/21_upload_schema_sqldeveloper_export.sql -text -diff

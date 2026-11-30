@@ -62,7 +62,7 @@ public final class LocalAudioService {
         }
     }
 
-    private int duration(Path path) throws Exception {
+    static int duration(Path path) throws Exception {
         try (AudioInputStream input = AudioSystem.getAudioInputStream(path.toFile())) {
             AudioFormat f = input.getFormat();
             AudioFormat pcm =

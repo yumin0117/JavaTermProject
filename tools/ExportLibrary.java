@@ -82,7 +82,7 @@ public class ExportLibrary {
     public static void main(String[] args) throws Exception {
         StringBuilder out =
                 new StringBuilder(
-                        "-- Public music facts snapshot. Run 01,02,06,08,09,10,16 first.\n"
+                        "-- Public music facts snapshot. Run 01,02,06,08,09,10,16,20 first.\n"
                             + "-- No user accounts, credentials, orders, favorites or commercial"
                             + " audio.\n"
                             + "SET DEFINE OFF;\n");
@@ -91,17 +91,32 @@ public class ExportLibrary {
             try (var s = c.createStatement()) {
                 s.execute("SET TRANSACTION READ ONLY");
             }
-            emit(c, out, "ARTIST", "artist_id>=2000000000", "ARTIST_ID");
-            emit(c, out, "SONG", "song_id>=1000000000", "SONG_ID");
-            emit(c, out, "SONG_ARTIST", "song_id>=1000000000", "SONG_ID", "ARTIST_ID");
-            emit(c, out, "MUSIC_CATALOG", "", "SONG_ID");
-            emit(c, out, "ALBUM_INFO", "", "ALBUM_ID");
-            emit(c, out, "SONG_DETAIL", "", "SONG_ID");
-            emit(c, out, "SONG_CREDIT", "", "SONG_ID", "CREDIT_ROLE", "CREDIT_ORDER");
+            String publicSongs =
+                    "SELECT s.song_id FROM MUSIC_CATALOG cat JOIN SONG s ON s.song_id=cat.song_id"
+                            + " WHERE cat.melon_song_id IS NOT NULL AND s.uploaded_by IS NULL";
+            String selected = "song_id IN (" + publicSongs + ")";
+            emit(
+                    c,
+                    out,
+                    "ARTIST",
+                    "artist_id IN(SELECT artist_id FROM SONG_ARTIST WHERE " + selected + ")",
+                    "ARTIST_ID");
+            emit(c, out, "SONG", selected, "SONG_ID");
+            emit(c, out, "SONG_ARTIST", selected, "SONG_ID", "ARTIST_ID");
+            emit(c, out, "MUSIC_CATALOG", selected, "SONG_ID");
+            emit(
+                    c,
+                    out,
+                    "ALBUM_INFO",
+                    "album_id IN(SELECT album_id FROM SONG_DETAIL WHERE " + selected + ")",
+                    "ALBUM_ID");
+            emit(c, out, "SONG_DETAIL", selected, "SONG_ID");
+            emit(c, out, "SONG_CREDIT", selected, "SONG_ID", "CREDIT_ROLE", "CREDIT_ORDER");
             c.commit();
         }
         out.append("COMMIT;\n");
-        Path target = Path.of("sql/11_library_facts_snapshot.sql");
+        Path target =
+                args.length == 0 ? Path.of("sql/11_library_facts_snapshot.sql") : Path.of(args[0]);
         Files.writeString(target, out, StandardCharsets.UTF_8);
         System.out.println(target);
     }

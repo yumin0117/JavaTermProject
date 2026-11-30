@@ -89,7 +89,7 @@ public final class AlbumService {
 
     public AlbumDetail load(long songId, boolean refresh) throws Exception {
         AlbumDetail cached = read(songId);
-        if (cached != null && !refresh) return cached;
+        if (cached != null && (!refresh || cached.sourceUrl().startsWith("local:"))) return cached;
         try (Connection c = Database.open()) {
             if (Jdbc.number(c, "SELECT COUNT(*) FROM MUSIC_CATALOG WHERE song_id=?", songId) == 0)
                 throw new AppException("음악 보관함에 등록된 곡만 상세 정보를 불러올 수 있습니다.");
@@ -210,8 +210,9 @@ public final class AlbumService {
                         Jdbc.list(
                                         c,
                                         "SELECT"
-                                            + " a.album_id,a.album_title,a.album_artists,a.release_date,a.album_type,a.genre,a.distributor,a.agency,a.cover_url,a.source_url,d.fetched_at"
-                                            + " FROM SONG_DETAIL d JOIN ALBUM_INFO a ON"
+                                            + " a.album_id,a.album_title,a.album_artists,a.release_date,a.album_type,a.genre,a.distributor,a.agency,a.cover_url,a.source_url,d.fetched_at,(SELECT"
+                                            + " description FROM SONG WHERE song_id=d.song_id) FROM"
+                                            + " SONG_DETAIL d JOIN ALBUM_INFO a ON"
                                             + " a.album_id=d.album_id WHERE d.song_id=?",
                                         r ->
                                                 new AlbumDetail(
@@ -230,7 +231,8 @@ public final class AlbumService {
                                                         r.getString(10),
                                                         r.getTimestamp(11).toLocalDateTime(),
                                                         credits,
-                                                        songs),
+                                                        songs,
+                                                        r.getString(12)),
                                         songId)
                                 .stream()
                                 .findFirst()

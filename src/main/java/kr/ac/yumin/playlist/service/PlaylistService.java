@@ -75,7 +75,7 @@ public final class PlaylistService {
         String q = AuthService.text(query, "검색어", 200, false).toLowerCase(Locale.ROOT);
         try (Connection c = Database.open()) {
             return new MediaDao()
-                    .catalog(c).stream()
+                    .catalog(c, member.id()).stream()
                             .map(MediaTrack::song)
                             .filter(
                                     song ->

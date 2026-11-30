@@ -49,7 +49,7 @@ page();heading(2,'데이터베이스 E-R 설계')
 p('기존 7개 테이블에 음원·모의 결제·차트 관계를 추가한 기본 11개 관계다. 다음 페이지에서 앨범·즐겨찾기·영상 6개 테이블을 확장해 최종 17개를 구성한다. 연결 테이블로 곡-가수, 목록-곡, 회원-목록의 다대다 관계를 표현한다.','small')
 d=Drawing(510,510)
 nodes={'MEMBER':(190,440),'PLAYLIST_LIKE':(10,440),'MEMBERSHIP_ORDER':(380,440),'PLAYLIST':(190,320),'SONG_ARTIST':(10,200),'PLAYLIST_SONG':(190,200),'SONG':(190,80),'ARTIST':(10,80),'SONG_MEDIA':(380,80),'MELON_CHART':(380,320),'MELON_CHART_ENTRY':(380,200)}
-sub={'MEMBER':'PK member_id','PLAYLIST_LIKE':'PK, FK member_id / playlist_id','MEMBERSHIP_ORDER':'PK order_id / FK member_id','PLAYLIST':'PK playlist_id / FK member_id','SONG_ARTIST':'PK, FK song_id / artist_id','PLAYLIST_SONG':'PK, FK playlist_id / song_id','SONG':'PK song_id','ARTIST':'PK artist_id','SONG_MEDIA':'PK, FK song_id','MELON_CHART':'PK chart_at','MELON_CHART_ENTRY':'PK chart_at / chart_rank; FK song_id'}
+sub={'MEMBER':'PK member_id','PLAYLIST_LIKE':'PK, FK member_id / playlist_id','MEMBERSHIP_ORDER':'PK order_id / FK member_id','PLAYLIST':'PK playlist_id / FK member_id','SONG_ARTIST':'PK, FK song_id / artist_id','PLAYLIST_SONG':'PK, FK playlist_id / song_id','SONG':'PK song_id / FK uploaded_by','ARTIST':'PK artist_id','SONG_MEDIA':'PK, FK song_id','MELON_CHART':'PK chart_at','MELON_CHART_ENTRY':'PK chart_at / chart_rank; FK song_id'}
 def edge(points,label,x,y):
  d.add(PolyLine(points,strokeColor=colors.HexColor('#A4A0AF'),strokeWidth=1));d.add(String(x,y,label,fontName='Korean',fontSize=8,fillColor=GRAY))
 edge([130,465,190,465],'N : 1',145,472);edge([310,465,380,465],'1 : N',334,472)
@@ -58,13 +58,14 @@ edge([250,320,250,250],'1 : N',257,282);edge([250,130,250,200],'1 : N',257,162)
 edge([70,130,70,200],'1 : N',77,162);edge([190,105,155,105,155,225,130,225],'1 : N',135,170)
 edge([310,105,380,105],'1 : 0..1',326,92);edge([440,320,440,250],'1 : N',447,282)
 edge([310,115,345,115,345,225,380,225],'1 : N',348,162)
+edge([190,465,175,465,175,95,190,95],'1 : N',178,425)
 for name,(x,y) in nodes.items():
  fill=PALE if name in ('MEMBERSHIP_ORDER','SONG_MEDIA','MELON_CHART','MELON_CHART_ENTRY') else colors.white
  d.add(Rect(x,y,120,50,rx=6,ry=6,fillColor=fill,strokeColor=colors.HexColor('#BCB7C5'),strokeWidth=.8))
  d.add(String(x+6,y+31,name,fontName='KoreanBold',fontSize=8,fillColor=INK));d.add(String(x+6,y+13,sub[name],fontName='Korean',fontSize=5.9,fillColor=GRAY))
 d.scale(W/510,W/510);d.width=W;d.height=510*W/510;story.append(d)
 (ROOT/'docs/design').mkdir(exist_ok=True);renderSVG.drawToFile(d,str(ROOT/'docs/design/er-core.svg'))
-p('SONG_MEDIA: 음원 경로와 출처. MEMBERSHIP_ORDER: 회원별 결제·만료·취소 이력. MELON_CHART: 차트 기준 시각과 출처. MELON_CHART_ENTRY: 차트 시각별 1~100위, SONG 외래키와 멜론 곡 번호. 동일 곡은 차트가 바뀌어도 SONG 기본키를 유지한다.','small')
+p('SONG_MEDIA: 음원 경로와 출처. MEMBERSHIP_ORDER: 회원별 결제·만료·취소 이력. MELON_CHART: 차트 기준 시각과 출처. MELON_CHART_ENTRY: 차트 시각별 1~100위, SONG 외래키와 멜론 곡 번호. 동일 곡은 차트가 바뀌어도 SONG 기본키를 유지한다. SONG.uploaded_by는 직접 업로드한 회원을 연결하며 설명은 SONG.description에 저장한다.','small')
 
 page();heading(3,'앨범·별 즐겨찾기 E-R 확장')
 p('이 페이지의 6개 신규 테이블을 앞의 11개 테이블에 연결하여 최종 17개 테이블을 구성했다. SONG과 MEMBER는 앞 그림에 있는 테이블이며 연결을 설명하기 위해 다시 표시했다.')
@@ -125,12 +126,19 @@ p('하단 플레이어·곡 목록·앨범 창의 별을 누르면 SONG_FAVORITE
 p('상단은 별표한 곡을 모아 보는 화면이고, 하단은 앨범 창에서 즐겨찾기를 해제한 모습이다. 홈의 곡 수 문구와 좋아요한 목록 메뉴, 곡 가져오기 및 연결 설정 버튼을 제거하여 음악 탐색과 개인 보관함에 집중하도록 정리했다.','small')
 
 page();heading(12,'검증 결과와 실행 방법')
-table([['검증','결과'],['Java 17 Maven package','실행 JAR 생성 성공, 실제 Oracle 포함 20 tests / failures 0 / errors 0'],['CoreTest 3개','해시·salt·DEMO 인증 거부·입력 검증'],['PlaybackTest 4개','무료·유료·만료/취소 정책, CC0 MP3 4개 실제 디코딩'],['OracleIntegrationTest 1개','CRUD·접근 제어·좋아요·순서·동시 변경·롤백·원본 보존'],['MusicOracleTest 1개','자동 보관함 재사용, 보관함 조회, 중복 결제·취소·재구매'],['MelonChartTest 2개','실제 수집 스냅샷 파싱, 부분 차트·중복 순위 거부'],['LocalAudioOracleTest 1개','실제 MP3 연결·길이 확인·음원 없는 곡 재생 거부'],['AlbumFactsTest 2개','실제 발매일·다중 작사/작곡·필수 정보·최신곡 파싱'],['FavoriteOracleTest 3개','별 저장/해제·회원 분리·중복 방지, 상세 갱신 롤백, 재수집 중복 방지'],['OnlineVideoTest / OracleTest 3개','영상 주소 검증, 150곡 DB 연결·외래키·저장 ID 조회']],[155,W-155])
+table([['검증','결과'],['Java 17 Maven package','실행 JAR 생성 성공, 실제 Oracle 포함 24 tests / failures 0 / errors 0'],['CoreTest 3개','해시·salt·DEMO 인증 거부·입력 검증'],['PlaybackTest 4개','무료·유료·만료/취소 정책, CC0 MP3 4개 실제 디코딩'],['OracleIntegrationTest 1개','CRUD·접근 제어·좋아요·순서·동시 변경·롤백·원본 보존'],['MusicOracleTest 1개','자동 보관함 재사용, 보관함 조회, 중복 결제·취소·재구매'],['MelonChartTest 2개','실제 수집 스냅샷 파싱, 부분 차트·중복 순위 거부'],['LocalAudioOracleTest 1개','실제 MP3 연결·길이 확인·음원 없는 곡 재생 거부'],['AlbumFactsTest 2개','실제 발매일·다중 작사/작곡·필수 정보·최신곡 파싱'],['FavoriteOracleTest 3개','별 저장/해제·회원 분리·중복 방지, 상세 갱신 롤백, 재수집 중복 방지'],['OnlineVideoTest / OracleTest 3개','영상 주소 검증, 150곡 DB 연결·외래키·저장 ID 조회']],[155,W-155])
 p('IntelliJ 실행','sub')
-p('① pom.xml을 Maven 프로젝트로 열고 SDK를 Java 17로 설정한다.<br/>② 빈 스키마에서만 원본 SQL 01을 실행한다. 기존 DB에서는 재실행하지 않는다.<br/>③ 추가 SQL 02 → 06 → 08 → 09 → 10 → 16 → 11 → 13 → 14 → 17 → 19를 SQL Developer에서 F5로 실행한다.<br/>④ 접속 설정 후 App.main()을 실행한다. 빌드 후에는 run.bat으로 실행할 수 있다.')
+p('① pom.xml을 Maven 프로젝트로 열고 SDK를 Java 17로 설정한다.<br/>② 빈 스키마에서만 원본 SQL 01을 실행한다. 기존 DB에서는 재실행하지 않는다.<br/>③ 추가 SQL 02 → 06 → 08 → 09 → 10 → 16 → 20 → 11 → 13 → 14 → 17 → 19를 SQL Developer에서 F5로 실행한다.<br/>④ 접속 설정 후 App.main()을 실행한다. 빌드 후에는 run.bat으로 실행할 수 있다.')
 p('제출 자료와 출처','sub')
-p('공개 저장소: https://github.com/yumin0117/JavaTermProject<br/>보고서 PDF·E-R SVG·주요 화면·Java 소스·SQL Developer 최종 17개 테이블 DDL 내보내기 18·음악 정보 재현 SQL 11를 포함한다. 표지는 직접 작성하도록 항목 위치만 마련했다. 제출 커밋명은 “★ 기말과제제출 ★”이다.','small')
+p('공개 저장소: https://github.com/yumin0117/JavaTermProject<br/>보고서 PDF·E-R SVG·주요 화면·Java 소스·SQL Developer 최종 17개 테이블 DDL 내보내기 21·음악 정보 재현 SQL 11를 포함한다. 표지는 직접 작성하도록 항목 위치만 마련했다. 제출 커밋명은 “★ 기말과제제출 ★”이다.','small')
 p('차트: https://www.melon.com/chart/index.htm (2026.11.26 11:00 KST)<br/>파서: https://jsoup.org / 테마: https://www.formdev.com/flatlaf/<br/>오디오 검증: https://archive.org/details/musopen-chopin (CC0 1.0)<br/>영상 API: https://developers.google.com/youtube/iframe_api_reference','small')
+page();heading(13,'필수 정보를 작성하는 음악 업로드');image('31_upload_form.png',520)
+p('오른쪽 위 음악 업로드에서 MP3 파일과 모든 항목을 작성한다. 제목·아티스트·앨범·유형·장르·발매일·설명·작사·작곡·편곡을 필수로 검사한다. 날짜는 YYYY-MM-DD이며 크레딧이 해당하지 않으면 해당 없음으로 작성한다.')
+p('100MB 이하의 실제 MP3를 확인한 뒤 파일을 개인 폴더로 복사하고 곡·가수·앨범·크레딧·보관함 연결을 하나의 Oracle 트랜잭션으로 저장한다. 빈 값, 잘못된 날짜, 가짜 파일, DB 오류는 등록하지 않는다.','small')
+
+page();heading(14,'업로드한 곡의 보관함과 앨범 소개');image('32_uploaded_library.png',245);image('33_uploaded_album.png',320)
+p('등록한 곡은 보관함에서 검색되고 앨범 정보에 발매일·장르·설명·크레딧이 표시된다. 즐겨찾기·내 플레이리스트 담기·자동 이어듣기를 지원한다. 업로드 MP3의 무료 60초 정지, 모의 Plus 전체 재생, 실제 종료 후 다음 업로드 곡으로의 이동을 확인했다.','small')
+p('기존 검사에 필수값·날짜 2개와 실제 Oracle 업로드·롤백·회원 분리·공개 SQL 제외 2개를 더해 24개 검사가 통과했다. 개인 음원·곡 정보는 공개 Git에 넣지 않는다. 이 화면은 검증용 임시 자료이며 확인 후 정리했다.','small')
 out=ROOT/'docs/기말보고서_2601110285_김유민.pdf'
 doc=SimpleDocTemplate(str(out),pagesize=A4,rightMargin=50,leftMargin=50,topMargin=48,bottomMargin=60,title='muse - 음악 플레이리스트 공유 시스템',author='')
 doc.build(story,onFirstPage=cover,onLaterPages=footer);print(out)

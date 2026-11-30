@@ -17,7 +17,8 @@ public record AlbumDetail(
         String sourceUrl,
         LocalDateTime fetchedAt,
         List<Credit> credits,
-        List<Song> songs) {
+        List<Song> songs,
+        String description) {
     public record Credit(String role, int order, String name) {}
 
     public String people(String role) {

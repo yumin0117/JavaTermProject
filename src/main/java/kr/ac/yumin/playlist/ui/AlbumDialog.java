@@ -104,6 +104,12 @@ public final class AlbumDialog extends JDialog {
         fact("작사", detail.people("작사"));
         fact("작곡", detail.people("작곡"));
         fact("편곡", detail.people("편곡"));
+        if (detail.description() != null && !detail.description().isBlank()) {
+            body.add(Box.createVerticalStrut(18));
+            body.add(Ui.text("곡 소개", 15, true));
+            body.add(Box.createVerticalStrut(8));
+            body.add(wrapped(detail.description(), 12, false));
+        }
         body.add(Box.createVerticalStrut(18));
         body.add(Ui.text("이 보관함의 앨범 수록곡", 14, true));
         body.add(Box.createVerticalStrut(8));
@@ -111,7 +117,9 @@ public final class AlbumDialog extends JDialog {
         body.add(Box.createVerticalStrut(18));
         body.add(
                 Ui.muted(
-                        "정보 출처: Melon · "
+                        "정보 출처: "
+                                + (detail.sourceUrl().startsWith("local:") ? "직접 업로드" : "Melon")
+                                + " · "
                                 + detail.fetchedAt()
                                         .format(DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"))));
         body.revalidate();

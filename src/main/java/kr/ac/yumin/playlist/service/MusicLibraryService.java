@@ -10,14 +10,16 @@ import java.util.*;
 public final class MusicLibraryService {
     private final MediaDao media = new MediaDao();
     private final MembershipService membership;
+    private final Member member;
 
     public MusicLibraryService(Member member) {
+        this.member = member;
         membership = new MembershipService(member);
     }
 
     public List<MediaTrack> catalog() throws SQLException {
         try (Connection c = Database.open()) {
-            return media.catalog(c);
+            return media.catalog(c, member.id());
         }
     }
 
@@ -26,6 +28,13 @@ public final class MusicLibraryService {
     public Playback authorize(long songId) throws SQLException {
         MediaTrack track;
         try (Connection c = Database.open()) {
+            if (kr.ac.yumin.playlist.dao.Jdbc.number(
+                            c,
+                            "SELECT COUNT(*) FROM SONG WHERE song_id=? AND uploaded_by IS NOT NULL"
+                                + " AND uploaded_by<>?",
+                            songId,
+                            member.id())
+                    > 0) throw new AppException("이 PC의 본인 업로드 음원만 재생할 수 있습니다.");
             track = media.find(c, songId);
         }
         if (track == null || !track.playable())

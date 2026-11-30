@@ -29,6 +29,8 @@
 			<text x="447" y="282" style="font-family: Korean; font-size: 8px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,564) scale(1,-1)">1 : N</text>
 			<polyline points="310 115, 345 115, 345 225, 380 225" style="stroke: rgb(64%,62%,68%); stroke-linecap: butt; stroke-width: 1; fill: None; fill-rule: evenodd;" />
 			<text x="348" y="162" style="font-family: Korean; font-size: 8px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,324) scale(1,-1)">1 : N</text>
+			<polyline points="190 465, 175 465, 175 95, 190 95" style="stroke: rgb(64%,62%,68%); stroke-linecap: butt; stroke-width: 1; fill: None; fill-rule: evenodd;" />
+			<text x="178" y="425" style="font-family: Korean; font-size: 8px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,850) scale(1,-1)">1 : N</text>
 			<rect x="190" y="440" width="120" height="50" rx="6" ry="6" style="stroke: rgb(73%,71%,77%); stroke-linecap: butt; stroke-width: 0.8; fill: rgb(100%,100%,100%); fill-rule: evenodd;" />
 			<text x="196" y="471" style="font-family: KoreanBold; font-size: 8px;fill: rgb(12%,12%,15%); stroke:none;" transform="translate(0,942) scale(1,-1)">MEMBER</text>
 			<text x="196" y="453" style="font-family: Korean; font-size: 5.9px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,906) scale(1,-1)">PK member_id</text>
@@ -49,7 +51,7 @@
 			<text x="196" y="213" style="font-family: Korean; font-size: 5.9px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,426) scale(1,-1)">PK, FK playlist_id / song_id</text>
 			<rect x="190" y="80" width="120" height="50" rx="6" ry="6" style="stroke: rgb(73%,71%,77%); stroke-linecap: butt; stroke-width: 0.8; fill: rgb(100%,100%,100%); fill-rule: evenodd;" />
 			<text x="196" y="111" style="font-family: KoreanBold; font-size: 8px;fill: rgb(12%,12%,15%); stroke:none;" transform="translate(0,222) scale(1,-1)">SONG</text>
-			<text x="196" y="93" style="font-family: Korean; font-size: 5.9px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,186) scale(1,-1)">PK song_id</text>
+			<text x="196" y="93" style="font-family: Korean; font-size: 5.9px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,186) scale(1,-1)">PK song_id / FK uploaded_by</text>
 			<rect x="10" y="80" width="120" height="50" rx="6" ry="6" style="stroke: rgb(73%,71%,77%); stroke-linecap: butt; stroke-width: 0.8; fill: rgb(100%,100%,100%); fill-rule: evenodd;" />
 			<text x="16" y="111" style="font-family: KoreanBold; font-size: 8px;fill: rgb(12%,12%,15%); stroke:none;" transform="translate(0,222) scale(1,-1)">ARTIST</text>
 			<text x="16" y="93" style="font-family: Korean; font-size: 5.9px;fill: rgb(45%,45%,50%); stroke:none;" transform="translate(0,186) scale(1,-1)">PK artist_id</text>

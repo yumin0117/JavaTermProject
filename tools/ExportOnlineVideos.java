@@ -36,7 +36,8 @@ public class ExportOnlineVideos {
                                 + " sa.song_id=s.song_id),v.youtube_video_id,v.youtube_title,v.channel_name,v.video_kind,v.search_query,v.match_status,TO_CHAR(v.checked_at,'YYYY-MM-DD"
                                 + " HH24:MI:SS') FROM MUSIC_CATALOG cat JOIN SONG s ON"
                                 + " s.song_id=cat.song_id JOIN SONG_VIDEO v ON v.song_id=s.song_id"
-                                + " WHERE cat.is_active='Y' ORDER BY s.song_id",
+                                + " WHERE cat.is_active='Y' AND cat.melon_song_id IS NOT NULL AND"
+                                + " s.uploaded_by IS NULL ORDER BY s.song_id",
                             r ->
                                     new Video(
                                             r.getLong(1),

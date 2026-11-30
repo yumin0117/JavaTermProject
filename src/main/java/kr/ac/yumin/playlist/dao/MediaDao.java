@@ -15,6 +15,10 @@ s.album_title,s.genre,s.duration_seconds,m.resource_path,m.performer,m.source_ur
 """;
 
     public List<MediaTrack> catalog(Connection c) throws SQLException {
+        return catalog(c, null);
+    }
+
+    public List<MediaTrack> catalog(Connection c, String memberId) throws SQLException {
         return Jdbc.list(
                 c,
                 COLUMNS
@@ -23,7 +27,7 @@ s.album_title,s.genre,s.duration_seconds,m.resource_path,m.performer,m.source_ur
 FROM MUSIC_CATALOG cat JOIN SONG s ON s.song_id=cat.song_id
 LEFT JOIN MELON_CHART_ENTRY e ON e.song_id=s.song_id AND e.chart_at=(SELECT MAX(chart_at) FROM MELON_CHART)
 LEFT JOIN SONG_MEDIA m ON m.song_id=s.song_id
-WHERE cat.is_active='Y'
+WHERE cat.is_active='Y' AND (s.uploaded_by IS NULL OR s.uploaded_by=?)
 ORDER BY NVL(e.chart_rank,1000000),cat.added_at,s.song_id
 """,
                 r ->
@@ -35,7 +39,8 @@ ORDER BY NVL(e.chart_rank,1000000),cat.added_at,s.song_id
                                 r.getString(10),
                                 r.getInt(11),
                                 r.getString(12),
-                                r.getString(13)));
+                                r.getString(13)),
+                memberId);
     }
 
     public MediaTrack find(Connection c, long id) throws SQLException {

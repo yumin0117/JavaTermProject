@@ -179,7 +179,7 @@ public final class MainFrame extends JFrame {
                         BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(239, 239, 243)),
                         BorderFactory.createEmptyBorder(17, 30, 16, 30)));
         header.add(sectionTitle, BorderLayout.WEST);
-        JPanel tools = Ui.row(search);
+        JPanel tools = Ui.row(search, Ui.primary("음악 업로드", this::uploadMusic));
         tools.setBorder(BorderFactory.createEmptyBorder());
         header.add(tools, BorderLayout.EAST);
         return header;
@@ -257,6 +257,20 @@ public final class MainFrame extends JFrame {
                     }
                 });
         return footer;
+    }
+
+    private void uploadMusic() {
+        if (!requireConnection()) return;
+        if (onlinePlayer != null) onlinePlayer.pause();
+        new MusicUploadDialog(
+                        this,
+                        member,
+                        title -> {
+                            search.setText(title);
+                            page = "전체 곡";
+                            refresh();
+                        })
+                .setVisible(true);
     }
 
     private JButton iconButton(String name, int size, Color color, Runnable action) {

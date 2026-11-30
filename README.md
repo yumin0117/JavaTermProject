@@ -12,7 +12,7 @@ Java 17 · Swing · Oracle JDBC · 앱 안에서 재생하는 공식 영상 · �
 
 다른 PC의 완전히 빈 실습 스키마에서는 SQL Developer F5로 다음 순서로 실행한다.
 
-`01` → `COMMIT;` → `02` → `06` → `08` → `09` → `10` → `16` → `11` → `13` → `14` → `17` → `19`
+`01` → `COMMIT;` → `02` → `06` → `08` → `09` → `10` → `16` → `20` → `11` → `13` → `14` → `17` → `19`
 
 기존 테이블이 있는 스키마에서 원본 01을 다시 실행하지 않는다. 추가 SQL은 기존 자료를 유지한다. 14 재실행은 이미 선택한 영상 연결을 덮어쓰지 않는다. 기존 설치의 기본 영상 복구는 17로 적용하며 사용자 지정 영상 ID는 보존한다.
 
@@ -45,6 +45,14 @@ java -jar target/JavaTermProject-1.0.0.jar
 
 `SONG_VIDEO`가 곡별 영상 ID·제목·채널·종류·검색어·확인 상태·확인 시각을 보관한다. 재생할 때 Oracle에서 곡과 현재 이용권을 조회한다. 브라우저 파일에 유료 여부를 저장하지 않는다. `PLAYABLE`은 해당 시점의 검증 기록이며 게시자·지역·삭제 정책에 따라 이후 재생 가능 여부가 달라질 수 있다. 앱의 `영상 변경`으로 다른 공식 주소를 연결할 수 있다.
 
+## 음악 업로드
+
+오른쪽 위 **음악 업로드**를 누르고 MP3 파일을 선택한다. **곡 제목·아티스트·앨범명·앨범 유형·장르·발매일·곡 설명·작사·작곡·편곡은 모두 필수**다. 해당하지 않는 크레딧은 ‘해당 없음’으로 작성한다. 발매일은 실제 날짜를 `YYYY-MM-DD` 형식으로 입력한다. MP3는 100MB까지 지원하며 실제 디코딩으로 길이를 확인한다.
+
+등록이 끝나면 새 곡을 보관함에서 보여 준다. 앨범 정보에서 발매일·장르·설명·크레딧을 확인하고 즐겨찾기·플레이리스트 담기·자동 이어듣기를 사용할 수 있다. 기존 무료 1분/모의 Plus 전체 재생 정책을 유지한다.
+
+곡과 소유자는 Oracle `SONG.description/uploaded_by`에, 앨범·크레딧·파일 연결은 기존 관계 테이블에 하나의 트랜잭션으로 저장한다. 업로드한 파일은 이 PC의 `config/audio`에 보관한다. 다른 회원의 보관함과 공개 음악 SQL에는 노출하지 않는다. 업로드 실패 시 추가한 DB 행을 롤백하고 복사 파일을 정리한다. 기존 설치에는 `sql/20_music_upload.sql`을 한 번 적용한다.
+
 ## 구현 기능
 
 - 제목·가수·앨범 검색, 전체 곡·즐겨찾기 곡·내 목록·공개 목록
@@ -64,10 +72,10 @@ Swing 스타일은 `src/main/resources/theme/muse.properties`(FlatLaf)에서 관
 
 - `docs/기말보고서_2601110285_김유민.pdf`: 표지는 사용자가 직접 채우도록 항목 위치만 배치
 - `docs/design/er-final.svg`: 최종 17개 테이블 E-R 설계
-- `sql/18_catalog_schema_sqldeveloper_export.sql`: SQL Developer 내보내기 마법사로 생성한 현재 17개 테이블 DDL 원문
+- `sql/21_upload_schema_sqldeveloper_export.sql`: SQL Developer 내보내기 마법사로 생성한 현재 17개 테이블 DDL 원문
 - `sql/11_library_facts_snapshot.sql`, `sql/14_youtube_links.sql`: 공개 음악 정보·영상 연결 재현 SQL
 - `docs/전체소스코드.md`, `docs/검증결과.md`, `docs/테스트순서.md`
 
-Java 17 + 실제 Oracle 테스트 20개가 통과했다. 별도 임베드와 공식 재생 페이지 각각의 실제 플레이어 검증에서 무료 약 60초 정지, 무료 이어듣기 차단, Oracle 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 회원의 데이터만 정리한다.
+Java 17 + 실제 Oracle 테스트 24개가 통과했다. 별도 임베드와 공식 재생 페이지 각각의 실제 플레이어 검증에서 무료 약 60초 정지, 무료 이어듣기 차단, Oracle 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 회원의 데이터만 정리한다.
 
 공식 구현 문서: [JCEF Maven](https://github.com/jcefmaven/jcefmaven), [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [플레이어 파라미터](https://developers.google.com/youtube/player_parameters).
