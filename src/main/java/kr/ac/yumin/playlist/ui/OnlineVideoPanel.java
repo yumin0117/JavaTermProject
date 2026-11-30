@@ -26,7 +26,8 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
             boolean paused,
             boolean ad,
             boolean present,
-            boolean minuteStopped) {}
+            boolean minuteStopped,
+            boolean ended) {}
 
     private static final ExecutorService WORK =
             Executors.newSingleThreadExecutor(
@@ -40,7 +41,7 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
     private final JLabel placeholder = Ui.muted("");
     private final JLabel heading = Ui.text("공식 뮤직비디오", 16, true),
             status = Ui.muted("YouTube 공식 플레이어");
-    private volatile State state = new State(0, 0, true, false, false, false);
+    private volatile State state = new State(0, 0, true, false, false, false, false);
     private volatile long generation;
     private volatile int reportedError;
     private CefClient client;
@@ -112,7 +113,7 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
         this.link = link;
         generation++;
         reportedError = 0;
-        state = new State(0, 0, true, false, false, false);
+        state = new State(0, 0, true, false, false, false, false);
         heading.setText(track.song().title() + " · " + track.song().artists());
         status.setText(
                 link.kindLabel() + " · " + (pass.active() ? "Plus · 전체 재생" : "무료 · 1분 미리듣기"));
@@ -286,7 +287,8 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
                             data.get("paused").getAsBoolean(),
                             data.get("ad").getAsBoolean(),
                             data.get("present").getAsBoolean(),
-                            data.get("minuteStopped").getAsBoolean());
+                            data.get("minuteStopped").getAsBoolean(),
+                            data.has("ended") && data.get("ended").getAsBoolean());
             if (!playbackRequested && !state.paused()) SwingUtilities.invokeLater(this::pause);
             if (watchMode && data.has("fullscreen")) {
                 watchFullscreen = data.get("fullscreen").getAsBoolean();
@@ -356,7 +358,7 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
         fullscreenAttempts = 0;
         stableButton = 0;
         lastFullscreenAttempt = System.nanoTime();
-        state = new State(0, 0, true, false, false, false);
+        state = new State(0, 0, true, false, false, false, false);
         status.setText(
                 link.kindLabel()
                         + " · YouTube 공식 플레이어 · "
@@ -449,7 +451,8 @@ public final class OnlineVideoPanel extends JPanel implements AutoCloseable {
                         true,
                         before.ad(),
                         before.present(),
-                        before.minuteStopped());
+                        before.minuteStopped(),
+                        before.ended());
         execute("if(window.museReady)window.musePlayer.pauseVideo();");
     }
 

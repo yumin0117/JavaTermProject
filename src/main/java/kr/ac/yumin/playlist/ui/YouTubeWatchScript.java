@@ -42,7 +42,7 @@ final class YouTubeWatchScript {
     const b=document.querySelector('.ytp-fullscreen-button'),r=b?.getBoundingClientRect();
     window.cefQuery&&window.cefQuery({request:JSON.stringify({generation:GENERATION,url:location.href,
       present:!!v&&sameVideo,time:lastTime,duration:lastDuration,paused:!v||v.paused,ad:advert,
-      minuteStopped:window.museMinuteStopped,error:0,fullscreen:!!document.fullscreenElement,
+      minuteStopped:window.museMinuteStopped,ended:!!v&&sameVideo&&!advert&&v.ended&&!window.museMinuteStopped,error:0,fullscreen:!!document.fullscreenElement,
       fullscreenX:r&&r.width>0?r.x+r.width/2:0,fullscreenY:r&&r.height>0?r.y+r.height/2:0})});
   },100);
 })();

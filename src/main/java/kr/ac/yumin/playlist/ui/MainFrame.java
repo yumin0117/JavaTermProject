@@ -42,6 +42,10 @@ public final class MainFrame extends JFrame {
     private MediaTrack selected;
     private OnlineVideoPanel onlinePlayer;
     private boolean onlineMode;
+    private List<MediaTrack> playQueue = List.of();
+    private int queueIndex = -1;
+    private String queueTitle = "";
+    private boolean endHandled;
     private Set<Long> favoriteIds = Set.of();
     private Map<Long, String> videoStates = Map.of();
     private final JButton favoriteButton = Ui.quiet("☆", () -> toggleFavorite(footerTrack()));
@@ -735,6 +739,7 @@ public final class MainFrame extends JFrame {
                                     + p.likes()));
             words.add(
                     Ui.row(
+                            Ui.quiet("전체 재생", () -> playPlaylist(p.id(), 0)),
                             Ui.quiet("열기", () -> open(p)),
                             Ui.quiet(p.liked() ? "좋아요 취소" : "좋아요", () -> like(p))));
             if (member != null && p.owner().equals(member.id()))
@@ -786,7 +791,60 @@ public final class MainFrame extends JFrame {
     }
 
     private void play(MediaTrack track) {
+        List<MediaTrack> context =
+                (page.equals("전체 곡") || page.equals("즐겨찾기 곡"))
+                                && shownTracks.stream()
+                                        .anyMatch(t -> t.song().id() == track.song().id())
+                        ? shownTracks
+                        : tracks;
+        beginQueue(context, track.song().id(), page.equals("즐겨찾기 곡") ? "즐겨찾기 곡" : "전체 곡");
+    }
+
+    private void beginQueue(List<MediaTrack> items, long firstSong, String title) {
+        int first =
+                java.util.stream.IntStream.range(0, items.size())
+                        .filter(i -> items.get(i).song().id() == firstSong)
+                        .findFirst()
+                        .orElse(-1);
+        if (first < 0) return;
+        playQueue = List.copyOf(items);
+        queueIndex = first;
+        queueTitle = title;
+        startTrack(playQueue.get(queueIndex));
+    }
+
+    /** Reads the saved playlist order and access rights from Oracle before starting the queue. */
+    public void playPlaylist(long playlistId, long firstSong) {
         if (!requireConnection()) return;
+        endHandled = true;
+        Ui.work(
+                this,
+                () -> {
+                    var detail = playlists.detail(playlistId);
+                    if (detail.songs().isEmpty()) throw new AppException("플레이리스트에 곡을 먼저 담아 주세요.");
+                    List<MediaTrack> ordered = new ArrayList<>();
+                    try (var c = kr.ac.yumin.playlist.config.Database.open()) {
+                        var dao = new kr.ac.yumin.playlist.dao.MediaDao();
+                        for (var song : detail.songs()) {
+                            MediaTrack track = dao.find(c, song.id());
+                            if (track != null) ordered.add(track);
+                        }
+                    }
+                    return new PlaylistStart(detail.playlist().title(), List.copyOf(ordered));
+                },
+                data ->
+                        beginQueue(
+                                data.tracks(),
+                                firstSong == 0 ? data.tracks().get(0).song().id() : firstSong,
+                                data.title()));
+    }
+
+    private record PlaylistStart(String title, List<MediaTrack> tracks) {}
+
+    private void startTrack(MediaTrack track) {
+        if (!requireConnection()) return;
+        // Hold the previous track's ended event while the next DB authorization is loading.
+        endHandled = true;
         if (!track.playable()) {
             Ui.work(
                     this,
@@ -805,6 +863,7 @@ public final class MainFrame extends JFrame {
                         pass = data.pass();
                         onlinePlayer.updatePass(pass);
                         onlinePlayer.play(track, data.link());
+                        endHandled = false;
                         page = "지금 재생 중";
                         nowTitle.setText(track.song().title());
                         nowArtist.setText(track.song().artists());
@@ -823,6 +882,7 @@ public final class MainFrame extends JFrame {
                     selected = authorized.track();
                     pass = authorized.pass();
                     player.play(selected, pass);
+                    endHandled = false;
                     limitAnnounced = false;
                     nowTitle.setText(selected.song().title());
                     nowArtist.setText(selected.song().artists());
@@ -894,6 +954,14 @@ public final class MainFrame extends JFrame {
     }
 
     private void skip(int direction) {
+        if (!playQueue.isEmpty()) {
+            int next = queueIndex + direction;
+            if (next >= 0 && next < playQueue.size()) {
+                queueIndex = next;
+                startTrack(playQueue.get(queueIndex));
+            }
+            return;
+        }
         if (tracks.isEmpty()) return;
         int index =
                 selected == null
@@ -925,6 +993,9 @@ public final class MainFrame extends JFrame {
                     !onlinePlayer.unlimited() && state.minuteStopped()
                             ? "1분 미리듣기가 끝났어요 · Plus로 전체 듣기"
                             : onlinePlayer.unlimited() ? "Plus · 전체 재생" : "무료 · 1분 미리듣기");
+            if (page.equals("지금 재생 중"))
+                advanceQueue(
+                        state.ended() && state.present() && !state.ad(), state.minuteStopped());
             return;
         }
         playButton.setIcon(
@@ -940,11 +1011,29 @@ public final class MainFrame extends JFrame {
             }
             time.setText(format(player.position()) + " / " + current.song().duration());
         }
-        if (player.limited() && !limitAnnounced) {
+        if (player.limited()) {
             limitAnnounced = true;
             playMode.setText("1분 미리듣기가 끝났어요 · Plus로 전체 듣기");
-        }
+        } else updatePassLabel();
         if (player.error() != null) playMode.setText(player.error());
+        advanceQueue(player.ended(), player.limited());
+    }
+
+    private void advanceQueue(boolean ended, boolean limited) {
+        if (playQueue.isEmpty()) return;
+        if (ended && !limited && !endHandled) {
+            endHandled = true;
+            if (queueIndex + 1 < playQueue.size()) {
+                queueIndex++;
+                startTrack(playQueue.get(queueIndex));
+                return;
+            }
+        }
+        if (ended && !limited && queueIndex == playQueue.size() - 1)
+            playMode.setText("플레이리스트 재생 완료 · " + queueTitle);
+        else
+            playMode.setText(
+                    playMode.getText() + " · " + (queueIndex + 1) + "/" + playQueue.size());
     }
 
     private String format(double seconds) {
@@ -987,7 +1076,13 @@ public final class MainFrame extends JFrame {
 
     private void open(Playlist p) {
         if (!requireConnection()) return;
-        new DetailDialog(this, playlists, p.id(), this::refresh, this::playSong).setVisible(true);
+        new DetailDialog(
+                        this,
+                        playlists,
+                        p.id(),
+                        this::refresh,
+                        song -> playPlaylist(p.id(), song.id()))
+                .setVisible(true);
     }
 
     private void edit(Playlist p) {

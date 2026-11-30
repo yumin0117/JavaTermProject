@@ -26,7 +26,8 @@
   "dataFiles": [
     "sql/11_library_facts_snapshot.sql",
     "sql/14_youtube_links.sql",
-    "sql/17_playback_repairs.sql"
+    "sql/17_playback_repairs.sql",
+    "sql/19_original_track_fix.sql"
   ],
   "notes": "Native DDL bytes preserved. Includes catalog visibility constraint. Personal member/payment/favorite/browser rows and credentials are excluded."
 }

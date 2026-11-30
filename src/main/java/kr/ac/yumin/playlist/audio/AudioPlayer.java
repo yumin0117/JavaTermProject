@@ -17,7 +17,7 @@ public final class AudioPlayer implements AutoCloseable {
                         return t;
                     });
     private volatile long generation;
-    private volatile boolean paused, playing, limited;
+    private volatile boolean paused, playing, limited, ended;
     private volatile double position, seek = -1;
     private volatile float volume = .65f;
     private volatile String error;
@@ -77,6 +77,10 @@ public final class AudioPlayer implements AutoCloseable {
         return limited;
     }
 
+    public boolean ended() {
+        return ended;
+    }
+
     public String error() {
         return error;
     }
@@ -91,6 +95,7 @@ public final class AudioPlayer implements AutoCloseable {
 
     public synchronized void stop() {
         generation++;
+        ended = false;
         playing = false;
         paused = false;
         SourceDataLine out = line;
@@ -140,6 +145,7 @@ public final class AudioPlayer implements AutoCloseable {
     }
 
     private void decode(long ticket, MediaTrack selected) {
+        boolean complete = false;
         try {
             while (ticket == generation) {
                 double start = seek >= 0 ? seek : position;
@@ -185,6 +191,7 @@ public final class AudioPlayer implements AutoCloseable {
                                 limited =
                                         policy.limit(selected.song().seconds())
                                                 < selected.song().seconds();
+                                complete = !limited;
                                 break;
                             }
                             int wanted =
@@ -193,6 +200,7 @@ public final class AudioPlayer implements AutoCloseable {
                             if (n < 0) {
                                 output.drain();
                                 position = written / rate;
+                                complete = true;
                                 break;
                             }
                             scale(buffer, n, volume);
@@ -215,7 +223,10 @@ public final class AudioPlayer implements AutoCloseable {
         } catch (Exception failure) {
             if (ticket == generation) error = "음원을 재생할 수 없습니다. 기본 오디오 출력 장치와 음원 파일을 확인해 주세요.";
         } finally {
-            if (ticket == generation) playing = false;
+            if (ticket == generation) {
+                ended = complete && error == null && !limited;
+                playing = false;
+            }
         }
     }
 

@@ -89,7 +89,7 @@ setInterval(()=>{
   }
   if(window.cefQuery)window.cefQuery({request:JSON.stringify({generation:Number(params.get('generation')),
     url:'https://www.youtube.com/watch?v='+videoId,present:!!ready,time:time,duration:duration,
-    paused:s!==1,ad:false,minuteStopped:window.museMinuteStopped,error:window.museError})});
+    paused:s!==1,ad:false,minuteStopped:window.museMinuteStopped,ended:!!ready&&s===0&&!window.museMinuteStopped,error:window.museError})});
 },100);
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
 """;

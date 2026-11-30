@@ -24,6 +24,7 @@ public final class DetailDialog extends JDialog {
     private final JPanel manage = new JPanel(new BorderLayout(0, 8));
     private final JButton like = Ui.button("좋아요", this::like);
     private final JTextField query = new JTextField(25);
+    private final JButton playAll = Ui.primary("전체 재생", () -> listenFrom(0));
 
     public DetailDialog(Window owner, PlaylistService service, long id, Runnable changed) {
         this(owner, service, id, changed, song -> {});
@@ -83,13 +84,13 @@ public final class DetailDialog extends JDialog {
         root.add(contents, BorderLayout.CENTER);
         root.add(
                 Ui.row(
+                        playAll,
                         Ui.primary(
                                 "선택 곡 듣기",
                                 () -> {
                                     int row = table.getSelectedRow();
                                     if (row >= 0 && detail != null) {
-                                        dispose();
-                                        listen.accept(detail.songs().get(row));
+                                        listenFrom(table.convertRowIndexToModel(row));
                                     }
                                 }),
                         like,
@@ -98,10 +99,25 @@ public final class DetailDialog extends JDialog {
                 BorderLayout.SOUTH);
         manage.setVisible(false);
         like.setEnabled(false);
+        playAll.setEnabled(false);
         setContentPane(root);
         setLocationRelativeTo(owner);
         query.addActionListener(e -> search());
+        table.addMouseListener(
+                new java.awt.event.MouseAdapter() {
+                    public void mouseClicked(java.awt.event.MouseEvent e) {
+                        if (e.getClickCount() == 2 && table.getSelectedRow() >= 0)
+                            listenFrom(table.convertRowIndexToModel(table.getSelectedRow()));
+                    }
+                });
         SwingUtilities.invokeLater(this::reload);
+    }
+
+    private void listenFrom(int index) {
+        if (detail == null || index < 0 || index >= detail.songs().size()) return;
+        Song song = detail.songs().get(index);
+        dispose();
+        listen.accept(song);
     }
 
     public void reload() {
@@ -110,6 +126,7 @@ public final class DetailDialog extends JDialog {
                 () -> service.detail(id),
                 data -> {
                     detail = data;
+                    playAll.setEnabled(!data.songs().isEmpty());
                     Playlist p = data.playlist();
                     title.setText(p.title());
                     meta.setText(
