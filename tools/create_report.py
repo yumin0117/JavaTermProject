@@ -122,11 +122,10 @@ def cover(c,d):
     c.setFillColor(colors.black); c.setFont('KoreanBold',20)
     c.drawCentredString(A4[0]/2,640,'[음악 플레이리스트 공유 시스템 보고서]')
     right = A4[0]-55
-    for i, label in enumerate(['학과명','학번','학년','성명','교과목명','담당교수명']):
+    fields = [('학과명','인공지능소프트웨어과'),('학번','2601110285'),('학년','1학년'),('성명','김유민'),('교과목명','Java 기초'),('담당교수명','민경주 교수님')]
+    for i, (label, value) in enumerate(fields):
         y = 330-i*31
-        c.setFont('KoreanBold',12); c.drawRightString(right-168,y,label+':')
-        c.setStrokeColor(colors.HexColor('#777777')); c.setLineWidth(.45)
-        c.line(right-153,y-3,right,y-3)
+        c.setFont('KoreanBold',12); c.drawRightString(right,y,label+': '+value)
     c.setFont('KoreanBold',10)
     start = right-pdfmetrics.stringWidth(REPO,'KoreanBold',10)
     c.drawRightString(start-6,126,'GitHub 주소:')
@@ -330,7 +329,7 @@ sub('검증 결과')
 table([['검사','개수','확인 내용'],['Core / Playback',7,'입력·인증 해시·등급 정책·실제 MP3 디코딩'],['OracleIntegration',1,'CRUD·권한·동시 변경·롤백·기존 자료 보존'],['MusicOracle / LocalAudioOracle',2,'개인 보관함·모의 결제·음원 연결'],['MelonChart / AlbumFacts',4,'곡·앨범 정보 파싱과 데이터 검증'],['FavoriteOracle',3,'별 저장·해제·회원 분리·중복 방지'],['OnlineVideo / OnlineVideoOracle',3,'영상 주소와 150곡 DB 연결·외래키'],['MusicUpload / MusicUploadOracle',4,'모든 필수값·날짜·MP3 저장·실패 정리·비공개'],['PlaybackQueue',5,'끝→처음·반복·셔플·빈 목록·수동 다음'],['합계',29,'failures 0 / errors 0']],[190,36,W-226])
 p('2026-11-30에 실제 Oracle을 포함한 29개 자동 검사가 통과하였다. MP3와 앱 내부 공식 영상의 재생·무료 제한·Plus·반복·셔플은 별도 실행 검사로 확인하였다. 활성 150곡 전체의 영상 재생 확인 기록은 2026-11-27 기준이다. 외부 게시 상태가 바뀌면 영상 주소를 다시 확인해야 한다.','small')
 sub('제출 및 자료 출처')
-p('공개 저장소: <link href="'+REPO+'" color="#065BC4">'+REPO+'</link><br/>저장소 이름은 JavaTermProject이며 PDF·Java 소스·SQL을 포함한다. 제출 커밋명은 <b>★ 기말과제제출 ★</b>이다. 표지의 인적사항 6항목은 직접 작성할 수 있도록 비워 두었다.','small')
+p('공개 저장소: <link href="'+REPO+'" color="#065BC4">'+REPO+'</link><br/>저장소 이름은 JavaTermProject이며 PDF·Java 소스·SQL을 포함한다. 제출 커밋명은 <b>★ 기말과제제출 ★</b>이다.','small')
 p('곡·앨범 정보: melon.com (2026.11.26 수집 자료)<br/>영상 구현: developers.google.com/youtube/iframe_api_reference<br/>GUI: formdev.com/flatlaf / github.com/jcefmaven/jcefmaven<br/>오디오 엔진 검증용 CC0 자료: archive.org/details/musopen-chopin (기본 보관함 제외)','small')
 
 out = ROOT/'docs/기말보고서_2601110285_김유민.pdf'
