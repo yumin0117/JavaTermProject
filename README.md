@@ -4,6 +4,20 @@ Java 17 · Swing · Oracle JDBC · 앱 안에서 재생하는 공식 영상 · �
 
 [공개 저장소](https://github.com/yumin0117/JavaTermProject)
 
+## 크롬 웹 바로가기
+
+### [muse 공개 웹 실행하기](https://muse-yumin-2601110285.yuminkim9815.chatgpt.site)
+
+다른 PC에서도 설치 없이 위 링크를 열면 된다. `muse_크롬_바로가기.url`과 보고서 표지의 GitHub 주소 아래 링크도 같은 주소로 연결된다.
+
+웹에서도 **Java HTTP 서버 → 기존 Service/DAO → JDBC → Oracle**로 처리한다. 플레이리스트 CRUD·앨범/크레딧·즐겨찾기·모의 Plus·MP3 업로드를 지원한다. 방문자별 보관함은 브라우저 쿠키로 구분하고, 개인 데이터와 업로드 음원은 공개 카탈로그 및 Git에 포함하지 않는다. 쿠키를 지우거나 다른 브라우저를 사용하면 새 보관함으로 시작한다.
+
+**Oracle은 이 PC에 있으므로, 웹을 사용할 동안 이 PC·Oracle·음악 서버를 켜 두어야 한다.** 운영자는 이 PC에서 `run-web.bat`을 실행한다. Java 서버와 무료 HTTPS 연결을 시작하고 고정 웹 주소에 자동 등록한 뒤 브라우저를 연다. 연결 주소가 바뀌어도 바로가기는 유지된다. `stop-web.bat`으로 종료한다. 중지 중에도 웹 화면은 열리지만 음악 서버 연결 안내가 표시된다. 무료 연결에는 상시 가동 보장이 없다.
+
+브라우저는 공식 YouTube 임베드를 사용한다. 게시자가 외부 재생을 제한한 영상은 안내를 표시하고 다음 곡을 선택할 수 있다. 데스크톱 앱의 기존 공식 페이지 재생 방식은 별도로 유지한다.
+
+운영 설정 `config/web-gateway.properties`와 방문자 인증 파일 `config/web-profiles/`는 비공개다. 새 운영 PC에는 Oracle/JDK 17을 준비하고 Maven `package` 후 비공개 운영 설정을 옮겨야 한다. 예시 파일에는 실제 연결 비밀값이 없다. 호스팅 소스는 `hosting/worker.mjs`, 크롬 화면은 `src/main/resources/web`, 서버 진입점은 `kr.ac.yumin.playlist.web.WebApp`이다. 호스팅 D1에는 현재 서버 주소 한 건만 보관하고 음악·회원·목록 데이터는 모두 Oracle에 저장한다.
+
 ![앱 중앙에서 재생하는 공식 영상](docs/screenshots/28_in_app_mv_live.jpg)
 
 ## 실행
@@ -81,15 +95,15 @@ Swing 스타일은 `src/main/resources/theme/muse.properties`(FlatLaf)에서 관
 
 [교수님 요구사항 및 CRUD 사용 위치](docs/과제요구사항점검.md). **표지는 예시처럼 배치하고 제목·본인 Git 주소·교과목명·담당교수명·학과·학년·학번·성명을 모두 작성했다. 학번은 2601110285, 성명은 김유민이다.**
 
-- `docs/기말보고서_2601110285_김유민.pdf`: 표지·목차를 포함한 21쪽 보고서. 1장 개요, 2장 E-R 설계, 3장 JDBC와 실제 주요 코드 설명, 4장 실행 화면, 5장 실행 방법·결과
+- `docs/기말보고서_2601110285_김유민.pdf`: 표지·목차를 포함한 19쪽 보고서. 1장 개요, 2장 E-R 설계, 3장 JDBC와 실제 주요 코드 설명, 4장 실행 화면, 5장 최종 결과물
 - `docs/design/er-final.svg`: 최종 17개 테이블 E-R 설계
 - `sql/21_upload_schema_sqldeveloper_export.sql`: SQL Developer 내보내기 마법사로 생성한 현재 17개 테이블 DDL 원문
 - `sql/22_full_setup.sql`: 빈 스키마에서 SQL Developer F5로 실행하는 통합 설치 SQL. 21번 원문의 생략된 종료 구분자와 별개로, 기존 설치 SQL 13개를 순서대로 합쳐 테이블과 공개 음악·영상 정보를 구성한다. 현재 DB에는 재실행하지 않는다.
 - `sql/11_library_facts_snapshot.sql`, `sql/14_youtube_links.sql`: 공개 음악 정보·영상 연결 재현 SQL
 - `docs/전체소스코드.md`, `docs/검증결과.md`, `docs/테스트순서.md`
 
-보고서 7~12쪽에는 실제 소스 행 번호와 함께 JDBC 연결·PreparedStatement·목록 CRUD·트랜잭션·필수값 검사·업로드 실패 정리·반복/셔플·재생 종료 처리를 설명했다. **19~20쪽에는 실행 파일 `run.bat`, IntelliJ의 `App.java`와 실행 클래스, JAR 빌드, Oracle 설정 및 SQL Developer F5 실행 순서**를 적었다.
+보고서 7~12쪽에는 실제 소스 행 번호와 함께 JDBC 연결·PreparedStatement·목록 CRUD·트랜잭션·필수값 검사·업로드 실패 정리·반복/셔플·재생 종료 처리를 설명했다. 이전 19~21쪽의 실행·검증·설치 안내를 제거하고 마지막 19쪽에는 완성한 결과물만 정리했다. 실행 방법은 이 README에서 확인한다.
 
-Java 17 + 실제 Oracle 테스트 29개가 통과했다. 별도 임베드와 공식 재생 페이지 각각의 실제 플레이어 검증에서 무료 약 60초 정지, 무료 이어듣기 차단, Oracle 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 회원의 데이터만 정리한다.
+Java 17 + 실제 Oracle 테스트 32개가 통과했다. 웹 HTTP 검사 3개는 브라우저별 보관함 분리·CRUD·즐겨찾기·모의 구매·업로드·무료 60초 WAV·유료 MP3 범위 응답을 검증한다. 기존 임베드와 공식 재생 페이지 검사에서도 무료 약 60초 정지, 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 데이터만 정리한다.
 
 공식 구현 문서: [JCEF Maven](https://github.com/jcefmaven/jcefmaven), [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [플레이어 파라미터](https://developers.google.com/youtube/player_parameters).

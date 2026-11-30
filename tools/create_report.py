@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT/'src/main/java/kr/ac/yumin/playlist'
 W = A4[0]-100
 REPO = 'https://github.com/yumin0117/JavaTermProject'
+WEB_URL = 'https://muse-yumin-2601110285.yuminkim9815.chatgpt.site'
 pdfmetrics.registerFont(TTFont('Korean', r'C:\Windows\Fonts\malgun.ttf'))
 pdfmetrics.registerFont(TTFont('KoreanBold', r'C:\Windows\Fonts\malgunbd.ttf'))
 pdfmetrics.registerFont(TTFont('Code', r'C:\Windows\Fonts\consola.ttf'))
@@ -132,6 +133,12 @@ def cover(c,d):
     c.setFillColor(colors.HexColor('#065BC4')); c.drawString(start,126,REPO)
     c.setStrokeColor(colors.HexColor('#065BC4')); c.line(start,124,right,124)
     c.linkURL(REPO,(start,123,right,139),relative=0,thickness=0)
+    c.setFont('KoreanBold',9)
+    start = right-pdfmetrics.stringWidth(WEB_URL,'KoreanBold',9)
+    c.setFillColor(colors.black); c.drawRightString(start-6,97,'웹 실행 바로가기:')
+    c.setFillColor(colors.HexColor('#065BC4')); c.drawString(start,97,WEB_URL)
+    c.setStrokeColor(colors.HexColor('#065BC4')); c.line(start,95,right,95)
+    c.linkURL(WEB_URL,(start,94,right,109),relative=0,thickness=0)
 
 
 story.append(Spacer(1,10))
@@ -142,7 +149,7 @@ for title, number, detail in [
     ('2 데이터베이스 설계',4,'17개 테이블 E-R Diagram과 주요 관계'),
     ('3 Java JDBC 구현',6,'CRUD와 주요 코드 설명'),
     ('4 주요 실행 화면',13,'보관함, 플레이리스트, 앨범, 재생과 업로드'),
-    ('5 실행 방법과 프로젝트 결과',19,'실행 파일, Oracle 설정, 검증과 제출 자료'),
+    ('5 프로젝트 결과',19,'최종 완성한 음악 플레이리스트 공유 시스템'),
 ]:
     story.append(Spacer(1,20))
     row = Table([[Paragraph(title,styles['sub']),Paragraph(str(number),styles['sub'])]],colWidths=[W-30,30])
@@ -296,41 +303,11 @@ image('37_shuffle_on.png','순서 섞기 - 현재 곡은 유지',75)
 p('셔플을 끄면 원래 목록 순서로 돌아간다. 내 플레이리스트·전체 곡·즐겨찾기·업로드 MP3에 같은 규칙을 적용한다. 무료 제한 정지는 자동 다음 곡이나 반복으로 처리하지 않는다.')
 
 page()
-heading('5 실행 방법과 프로젝트 결과')
-sub('5.1 어떤 파일로 실행하는가')
-p('<b>이 PC에서는 프로젝트 폴더의 run.bat을 더블클릭하면 실행된다.</b> 이 파일이 프로젝트 폴더로 이동한 뒤 빌드된 JAR을 Java로 실행한다.')
-p(escape((ROOT/'run.bat').as_posix()),'small')
-table([['구분','실행 파일 또는 값'],['바로 실행','JavaTermProject/run.bat'],['IntelliJ Java 파일','src/main/java/kr/ac/yumin/playlist/App.java'],['실행 클래스','kr.ac.yumin.playlist.App'],['빌드 결과 파일','target/JavaTermProject-1.0.0.jar'],['필요한 Java 버전','JDK 17']],[120,W-120])
-sub('IntelliJ IDEA 2025.3.3에서 실행')
-p('① File → Open에서 프로젝트의 <b>pom.xml</b>을 Maven 프로젝트로 연다.<br/>② Project SDK를 <b>JDK 17</b>로 설정하고 Maven 의존성을 불러온다.<br/>③ 다음 페이지의 Oracle 초기 설정을 완료한다.<br/>④ App.java의 main() 왼쪽 실행 버튼을 눌러 <b>Run App.main()</b>을 선택한다.<br/>⑤ 실행 설정의 작업 디렉터리는 <b>JavaTermProject 프로젝트 루트</b>로 지정한다.')
-sub('JAR을 만들어 실행하는 방법')
-p('Maven 창에서 Lifecycle → package를 실행하거나 프로젝트 폴더에서 다음 명령을 사용한다.')
-story.append(CodeBlock(['mvn package','java -jar target/JavaTermProject-1.0.0.jar'],1))
-story.append(Spacer(1,10))
-p('run.bat에서 JAR이 없다는 안내가 나오면 먼저 package를 실행한다. 온라인 영상은 인터넷이 필요하고 첫 실행 시 JCEF 구성 요소를 내려받는다.','small')
-
-page()
-heading('5.2 Oracle 설정과 SQL 실행')
-sub('새 PC의 빈 스키마에 초기 데이터 구성')
-p('① Oracle XE와 SQL Developer를 준비하고 실습 계정에 연결한다.<br/>② <b>sql/22_full_setup.sql</b>을 UTF-8로 연다.<br/>③ SQL Developer에서 <b>F5(스크립트 실행)</b>를 눌러 테이블·시퀀스·공개 곡과 영상 연결을 구성한다.<br/>④ <b>config/db.properties.example</b>을 복사하여 <b>config/db.properties</b>로 저장한다.<br/>⑤ 해당 PC의 Oracle URL·사용자·비밀번호를 입력한 뒤 앱을 실행한다.')
-p('<b>이미 프로젝트 데이터가 있는 현재 DB에는 22번 전체 설치를 다시 실행하지 않는다.</b> 기존 설치의 변경은 필요한 추가 SQL만 적용한다. 21번 파일은 SQL Developer 내보내기 마법사에서 생성한 17개 테이블 DDL 원문이다.')
-sub('접속 설정 작성 예시')
-story.append(CodeBlock(['db.url=jdbc:oracle:thin:@localhost:1521:xe','db.username=YOUR_ORACLE_USER','db.password=YOUR_ORACLE_PASSWORD'],1))
-story.append(Spacer(1,10))
-p('위 사용자와 비밀번호는 입력 위치를 보여 주는 예시이다. 실제 값은 자신의 Oracle 계정으로 작성한다. SQL Developer의 연결 이름 c__dbsoft와 실제 사용자명 c##dbsoft는 서로 다르다.','small')
-sub('주요 파일과 제출 자료')
-table([['파일','용도'],['sql/21_upload_schema_sqldeveloper_export.sql','교수님이 요구한 SQL Developer export 원본'],['sql/22_full_setup.sql','빈 스키마용 통합 설치. 기존 SQL 13개를 실행 순서대로 합침'],['docs/design/er-final.svg','최종 17개 테이블 E-R Diagram'],['docs/기말보고서_2601110285_김유민.pdf','본 보고서 PDF'],['README.md','실행·기능·검증과 파일 안내']],[258,W-258])
-p('실제 DB 비밀번호·개인 인증 정보·모의 주문·개인 즐겨찾기·사용자 MP3는 공개 저장소와 공개 데이터 SQL에서 제외하였다.','small')
-
-page()
-heading('5.3 검증 결과와 프로젝트 결과')
-p('Java Swing에서 조작한 플레이리스트의 생성·조회·수정·삭제가 Oracle에 반영되는 것을 확인하였다. 필수 정보를 갖춘 음악 업로드, 회원별 즐겨찾기, 모의 이용권과 자동 이어듣기를 함께 구현하였다.')
-sub('검증 결과')
-table([['검사','개수','확인 내용'],['Core / Playback',7,'입력·인증 해시·등급 정책·실제 MP3 디코딩'],['OracleIntegration',1,'CRUD·권한·동시 변경·롤백·기존 자료 보존'],['MusicOracle / LocalAudioOracle',2,'개인 보관함·모의 결제·음원 연결'],['MelonChart / AlbumFacts',4,'곡·앨범 정보 파싱과 데이터 검증'],['FavoriteOracle',3,'별 저장·해제·회원 분리·중복 방지'],['OnlineVideo / OnlineVideoOracle',3,'영상 주소와 150곡 DB 연결·외래키'],['MusicUpload / MusicUploadOracle',4,'모든 필수값·날짜·MP3 저장·실패 정리·비공개'],['PlaybackQueue',5,'끝→처음·반복·셔플·빈 목록·수동 다음'],['합계',29,'failures 0 / errors 0']],[190,36,W-226])
-p('2026-11-30에 실제 Oracle을 포함한 29개 자동 검사가 통과하였다. MP3와 앱 내부 공식 영상의 재생·무료 제한·Plus·반복·셔플은 별도 실행 검사로 확인하였다. 활성 150곡 전체의 영상 재생 확인 기록은 2026-11-27 기준이다. 외부 게시 상태가 바뀌면 영상 주소를 다시 확인해야 한다.','small')
-sub('제출 및 자료 출처')
-p('공개 저장소: <link href="'+REPO+'" color="#065BC4">'+REPO+'</link><br/>저장소 이름은 JavaTermProject이며 PDF·Java 소스·SQL을 포함한다. 제출 커밋명은 <b>★ 기말과제제출 ★</b>이다.','small')
-p('곡·앨범 정보: melon.com (2026.11.26 수집 자료)<br/>영상 구현: developers.google.com/youtube/iframe_api_reference<br/>GUI: formdev.com/flatlaf / github.com/jcefmaven/jcefmaven<br/>오디오 엔진 검증용 CC0 자료: archive.org/details/musopen-chopin (기본 보관함 제외)','small')
+heading('5 프로젝트 결과')
+p('최종 결과물은 <b>음악 플레이리스트 공유 시스템 muse</b>이다. Java Swing 기반 데스크톱 프로그램과 Chrome에서 접속하는 공개 웹 화면을 제작하였다. 곡 정보와 사용자의 음악 활동은 Java의 JDBC를 통해 Oracle 데이터베이스에 저장된다.')
+p('기본 보관함에서 실제 150곡을 검색하고 앨범 커버를 눌러 발매일·장르·작사·작곡·편곡 정보를 확인할 수 있다. 마음에 드는 곡은 별로 저장하여 즐겨찾기에서 모아 볼 수 있다.')
+p('플레이리스트의 생성·조회·수정·삭제와 곡 담기·제거·순서 변경을 구현하였다. 공개한 목록은 다른 이용자가 조회할 수 있으며, 웹 방문자마다 개인 보관함을 구분한다. MP3와 제목·장르·설명·발매일 등 필수 정보를 입력하면 직접 음악을 올릴 수도 있다.')
+p('공식 영상은 음악 화면 안에서 재생되며, 곡이 끝나면 다음 곡으로 이어진다. 마지막 곡에서 첫 곡으로 돌아가는 전체 반복, 한 곡 반복과 순서 섞기를 지원한다. 무료 등급의 1분 미리듣기와 모의 Plus 이용권의 전체 재생도 제공하며, 실제 금액은 청구하지 않는다.')
 
 out = ROOT/'docs/기말보고서_2601110285_김유민.pdf'
 doc = SimpleDocTemplate(str(out), pagesize=A4, rightMargin=50,leftMargin=50,topMargin=55,bottomMargin=50,title='음악 플레이리스트 공유 시스템 보고서',author='')

@@ -1,0 +1,2 @@
+gateway.secret=SET_A_PRIVATE_RANDOM_SECRET_SHARED_WITH_THE_HOSTED_GATEWAY
+public.origin=https://muse-yumin-2601110285.yuminkim9815.chatgpt.site
