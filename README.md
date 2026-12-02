@@ -4,7 +4,9 @@ Java 17 · Swing · Oracle JDBC · 앱 안에서 재생하는 공식 영상 · �
 
 [공개 저장소](https://github.com/yumin0117/JavaTermProject)
 
-[주석 없는 Oracle 통합 SQL — sql.sql](sql.sql): 들여쓰기와 줄바꿈을 정리한 전체 설치 파일. 빈 Oracle 스키마에서 SQL Developer F5로 실행한다.
+[주석 없는 Oracle 통합 SQL — sql/sql.sql](sql/sql.sql): 들여쓰기와 줄바꿈을 정리한 전체 설치 파일. 빈 Oracle 스키마에서 SQL Developer F5로 실행한다.
+
+기존 `sql/21_upload_schema_sqldeveloper_export.sql`은 SQL Developer 내보내기 원본이다. 실행 구분자가 없는 원본이므로 새 DB에 일괄 설치할 때는 `sql/22_full_setup.sql` 또는 그 주석 제거본인 `sql/sql.sql`을 사용한다. `sql` 폴더의 초기·중간 내보내기를 번호순으로 전부 실행하지 않는다.
 
 ## 크롬 웹 바로가기
 
