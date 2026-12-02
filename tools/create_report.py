@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT/'src/main/java/kr/ac/yumin/playlist'
 W = A4[0]-100
 REPO = 'https://github.com/yumin0117/JavaTermProject'
-WEB_URL = 'https://muse-yumin-2601110285.yuminkim9815.chatgpt.site'
+WEB_URL = 'https://yumin0117.github.io/JavaTermProject/'
 pdfmetrics.registerFont(TTFont('Korean', r'C:\Windows\Fonts\malgun.ttf'))
 pdfmetrics.registerFont(TTFont('KoreanBold', r'C:\Windows\Fonts\malgunbd.ttf'))
 pdfmetrics.registerFont(TTFont('Code', r'C:\Windows\Fonts\consola.ttf'))
@@ -163,6 +163,7 @@ heading('1 프로젝트 개요')
 sub('프로젝트 주제')
 p('음악 플레이리스트 공유 시스템 <b>muse</b>는 Java Swing과 Oracle JDBC로 구현한 데스크톱 음악 프로그램이다. 실제 곡과 앨범 정보를 조회하고, 원하는 곡을 플레이리스트로 만들어 공유한다.')
 p('별 버튼으로 즐겨찾기를 저장하고 앨범 커버를 눌러 발매일과 작사·작곡·편곡 정보를 확인한다. 공식 영상은 새 창 없이 앱 안에서 재생한다. 직접 보유한 MP3도 필수 정보를 작성하여 등록할 수 있다.')
+p('공개 웹은 GitHub Pages와 별도 클라우드 DB로 구성하여 이 PC의 서버·Oracle이 꺼져 있어도 이용할 수 있다. 웹 데이터는 Oracle에 저장하거나 동기화하지 않으며, 웹 음악 업로드는 DB 저장 없이 현재 탭에서만 임시 재생한다.','small')
 sub('주제 선정 이유')
 p('음악 서비스에는 회원, 곡, 가수, 앨범, 플레이리스트가 연결된다. 이 관계를 데이터베이스로 설계하고 화면의 조작이 Oracle에 저장되도록 구현하면 E-R 설계와 JDBC CRUD의 연결을 확인할 수 있다고 생각하여 선정하였다.')
 p('특히 플레이리스트의 곡 순서, 회원별 즐겨찾기, 모의 이용권을 저장하면서 외래키, 중복 방지와 트랜잭션 처리도 함께 적용하였다.')
@@ -178,7 +179,7 @@ story.append(core)
 p('음악 플레이리스트 공유 시스템 기본 E-R Diagram','caption')
 sub('주요 관계')
 p('한 회원은 여러 플레이리스트를 소유한다. PLAYLIST_SONG은 목록과 곡의 다대다 관계를 연결하며 play_order에 수록 순서를 저장한다. SONG_ARTIST는 곡과 가수를 연결한다. PK는 기본키, FK는 외래키를 뜻한다.','small')
-p('MEMBERSHIP_ORDER에는 회원별 모의 구매·만료·취소를 저장한다. SONG.uploaded_by는 직접 업로드한 회원을 가리킨다. 기존 예시 데이터 30건도 보존하였다.','small')
+p('위 17개 테이블은 제출용 Java·JDBC·Oracle 프로젝트의 설계이다. MEMBERSHIP_ORDER에는 모의 구매·만료·취소를 저장하며 SONG.uploaded_by는 업로드 회원을 가리킨다. 공개 웹은 별도 클라우드 DB를 사용한다.','small')
 
 page()
 heading('2.1 앨범·즐겨찾기·영상 관계')
@@ -233,7 +234,7 @@ code('service/MusicUploadService.java',33,54)
 p('AuthService.text의 마지막 인자 true는 필수 입력을 뜻한다. 발매일은 YYYY-MM-DD 형식을 검사하고 LocalDate.parse로 실제 존재하는 날짜인지 확인한다. MP3도 확장자·크기뿐 아니라 실제 디코딩과 재생 길이를 검사한다.','small')
 sub('DB 저장 실패 시 복사 파일도 정리')
 code('service/MusicUploadService.java',158,168)
-p('곡·가수·앨범·크레딧·보관함·파일 연결을 한 트랜잭션으로 저장한다. 실패하면 DB를 롤백하고 이 작업에서 복사한 MP3도 삭제한다. 업로드한 곡의 소유자는 Oracle에 저장하므로 다른 회원에게 노출되지 않는다.','small')
+p('이 코드는 Java 앱의 업로드이다. 곡·가수·앨범·크레딧·파일 연결을 Oracle 트랜잭션으로 저장하며 실패하면 DB와 복사 파일을 정리한다. 공개 웹 업로드는 DB에 저장하지 않고 현재 탭에서만 임시 재생하며 새로고침하면 사라진다.','small')
 
 page()
 heading('3.6 자동 다음 곡·반복·셔플')
@@ -286,8 +287,8 @@ image('19_paid_pass_live.png','Oracle에 저장된 Plus 모의 이용권',205)
 p('표준 YouTube 컨트롤·광고는 유지한다. 곡별 공식 영상 ID를 저장하며 영상 파일이나 상업 MP3를 추출하여 배포하지 않는다.','small')
 
 page()
-heading('4.5 필수 정보를 작성하는 음악 업로드')
-p('오른쪽 위 음악 업로드를 누르고 MP3와 모든 정보를 작성한다. 누락된 항목이나 잘못된 날짜·재생 불가 파일은 등록하지 않는다.')
+heading('4.5 Java 앱의 음악 업로드')
+p('다음은 Oracle에 저장하는 Java 앱 화면이다. MP3와 모든 정보를 작성하며 누락·잘못된 날짜·재생 불가 파일은 등록하지 않는다. 웹 업로드는 DB에 저장되지 않고 새로고침하면 사라진다.')
 image('31_upload_form.png','제목·장르·설명·발매일·크레딧 필수 입력',270)
 p('등록이 완료되면 개인 보관함에서 검색하고 앨범 설명·즐겨찾기·플레이리스트·실제 재생으로 연결할 수 있다.')
 image('32_uploaded_library.png','Oracle 저장 후 보관함에 표시된 업로드 곡',190)
@@ -304,9 +305,11 @@ p('셔플을 끄면 원래 목록 순서로 돌아간다. 내 플레이리스트
 
 page()
 heading('5 프로젝트 결과')
-p('최종 결과물은 <b>음악 플레이리스트 공유 시스템 muse</b>이다. Java Swing 기반 데스크톱 프로그램과 Chrome에서 접속하는 공개 웹 화면을 제작하였다. 곡 정보와 사용자의 음악 활동은 Java의 JDBC를 통해 Oracle 데이터베이스에 저장된다.')
+p('최종 결과물은 <b>음악 플레이리스트 공유 시스템 muse</b>이다. 제출용 Java Swing 프로그램은 JDBC로 Oracle에 연결하여 곡 정보·플레이리스트·즐겨찾기·모의 이용권과 업로드 정보를 저장한다.')
+p('Chrome 공개 웹은 GitHub Pages 주소로 접속하며 별도 클라우드 DB를 사용한다. 이 PC의 음악 서버와 Oracle이 꺼져 있어도 이용할 수 있다. 웹 플레이리스트·즐겨찾기·모의 이용권은 클라우드에 저장되고 Oracle에는 저장·동기화되지 않는다.')
 p('기본 보관함에서 실제 150곡을 검색하고 앨범 커버를 눌러 발매일·장르·작사·작곡·편곡 정보를 확인할 수 있다. 마음에 드는 곡은 별로 저장하여 즐겨찾기에서 모아 볼 수 있다.')
-p('플레이리스트의 생성·조회·수정·삭제와 곡 담기·제거·순서 변경을 구현하였다. 공개한 목록은 다른 이용자가 조회할 수 있으며, 웹 방문자마다 개인 보관함을 구분한다. MP3와 제목·장르·설명·발매일 등 필수 정보를 입력하면 직접 음악을 올릴 수도 있다.')
+p('플레이리스트의 생성·조회·수정·삭제와 곡 담기·제거·순서 변경을 구현하였다. 공개한 목록은 다른 이용자가 조회할 수 있으며 웹 방문자마다 개인 보관함을 구분한다.')
+p('<b>웹에서 음악을 업로드해도 DB에 저장되지 않는다.</b> MP3는 서버로 전송하지 않고 현재 탭에서만 임시 재생한다. 새로고침하거나 탭을 닫으면 임시 곡과 임시 즐겨찾기·목록 연결도 사라진다. Java 앱의 업로드는 필수 정보와 함께 Oracle에 저장된다.')
 p('공식 영상은 음악 화면 안에서 재생되며, 곡이 끝나면 다음 곡으로 이어진다. 마지막 곡에서 첫 곡으로 돌아가는 전체 반복, 한 곡 반복과 순서 섞기를 지원한다. 무료 등급의 1분 미리듣기와 모의 Plus 이용권의 전체 재생도 제공하며, 실제 금액은 청구하지 않는다.')
 
 out = ROOT/'docs/기말보고서_2601110285_김유민.pdf'

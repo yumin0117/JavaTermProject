@@ -6,21 +6,29 @@ Java 17 · Swing · Oracle JDBC · 앱 안에서 재생하는 공식 영상 · �
 
 ## 크롬 웹 바로가기
 
-### [muse 공개 웹 실행하기](https://muse-yumin-2601110285.yuminkim9815.chatgpt.site)
+### [muse 공개 웹 실행하기](https://yumin0117.github.io/JavaTermProject/)
 
-다른 PC에서도 설치 없이 위 링크를 열면 된다. `muse_크롬_바로가기.url`과 보고서 표지의 GitHub 주소 아래 링크도 같은 주소로 연결된다.
+다른 PC에서도 설치 없이 링크를 열면 된다. 이 PC의 **음악 서버와 Oracle을 켜지 않아도** 웹을 사용할 수 있다. `run-web.bat`, `muse_크롬_바로가기.url`, 보고서 표지의 Git 주소 아래 링크가 같은 GitHub Pages 주소를 연다.
 
-웹에서도 **Java HTTP 서버 → 기존 Service/DAO → JDBC → Oracle**로 처리한다. 플레이리스트 CRUD·앨범/크레딧·즐겨찾기·모의 Plus·MP3 업로드를 지원한다. 방문자별 보관함은 브라우저 쿠키로 구분하고, 개인 데이터와 업로드 음원은 공개 카탈로그 및 Git에 포함하지 않는다. 쿠키를 지우거나 다른 브라우저를 사용하면 새 보관함으로 시작한다.
+| 구분 | 제출용 Java 앱 | 공개 웹 |
+|---|---|---|
+| 실행 | `run.bat` 또는 IntelliJ의 `App.java` | 위 GitHub Pages 링크 |
+| 데이터베이스 | Java JDBC → Oracle XE, 17개 테이블 | 별도 클라우드 API → Cloudflare D1, 7개 서비스 테이블 |
+| 목록·별·모의 이용권 | Oracle 저장 | 클라우드 DB 저장 |
+| 음악 업로드 | 메타데이터는 Oracle, 파일은 개인 PC에 저장 | **DB에 저장되지 않음. 현재 탭에서만 임시 재생** |
+| PC 서버 의존 | Oracle 접속 필요 | 로컬 Java 서버·Oracle 불필요 |
 
-**Oracle은 이 PC에 있으므로, 웹을 사용할 동안 이 PC·Oracle·음악 서버를 켜 두어야 한다.** 운영자는 이 PC에서 `run-web.bat`을 실행한다. Java 서버와 무료 HTTPS 연결을 시작하고 고정 웹 주소에 자동 등록한 뒤 브라우저를 연다. 연결 주소가 바뀌어도 바로가기는 유지된다. `stop-web.bat`으로 종료한다. 중지 중에도 웹 화면은 열리지만 음악 서버 연결 안내가 표시된다. 무료 연결에는 상시 가동 보장이 없다.
+**웹에서 음악을 업로드해도 DB에 저장되지 않는다.** 파일은 서버로 전송하지 않고 브라우저 메모리에서만 재생한다. 새로고침하거나 탭을 닫으면 업로드 곡과 임시 별·목록 연결이 사라진다. 업로드 창에도 같은 안내를 표시한다. Oracle에 저장하려면 제출용 Java 앱의 업로드를 사용한다.
+
+두 버전은 서로 다른 DB이며 실시간 동기화하지 않는다. 웹 공개 곡 150개는 공개 메타데이터 스냅샷이며 개인 Oracle 회원·결제·업로드는 옮기지 않았다. 웹의 플레이리스트·별·모의 이용권은 클라우드 DB에 유지된다. 브라우저에는 개인 보관함을 식별하는 익명 토큰만 보관하며 브라우저 저장소를 지우거나 다른 브라우저를 쓰면 새 보관함으로 시작한다.
 
 브라우저는 공식 YouTube 임베드를 사용한다. 게시자가 외부 재생을 제한한 영상은 안내를 표시하고 다음 곡을 선택할 수 있다. 데스크톱 앱의 기존 공식 페이지 재생 방식은 별도로 유지한다.
 
-운영 설정 `config/web-gateway.properties`와 방문자 인증 파일 `config/web-profiles/`는 비공개다. 새 운영 PC에는 Oracle/JDK 17을 준비하고 Maven `package` 후 비공개 운영 설정을 옮겨야 한다. 예시 파일에는 실제 연결 비밀값이 없다. 호스팅 소스는 `hosting/worker.mjs`, 크롬 화면은 `src/main/resources/web`, 서버 진입점은 `kr.ac.yumin.playlist.web.WebApp`이다. 호스팅 D1에는 현재 서버 주소 한 건만 보관하고 음악·회원·목록 데이터는 모두 Oracle에 저장한다.
+웹 화면은 `src/main/resources/web`, 클라우드 API는 `hosting/cloud-api.mjs`, 별도 웹 DB 설계는 `hosting/migrations/0001_cloud_music.sql`이다. `python tools/build_github_pages.py`가 `docs/`에 GitHub Pages 파일을 만든다. Java의 `kr.ac.yumin.playlist.web.WebApp`은 이전 로컬 웹 구현이며 현재 공개 웹에서는 사용하지 않는다. `stop-web.bat`은 이전 로컬 서버만 정리하며 공개 클라우드 웹은 종료하지 않는다. 인터넷 및 외부 호스팅·영상 서비스 연결은 필요하다.
 
 ![앱 중앙에서 재생하는 공식 영상](docs/screenshots/28_in_app_mv_live.jpg)
 
-## 실행
+## 제출용 Java 앱 실행
 
 이 PC에서는 `run.bat`을 실행한다. IntelliJ IDEA 2025.3.3에서는 `pom.xml`을 Maven 프로젝트로 열고 SDK 17, 작업 디렉터리 `JavaTermProject`, 실행 클래스 `kr.ac.yumin.playlist.App`을 지정한다. 로그인 없이 개인 보관함이 열린다.
 
@@ -70,7 +78,7 @@ java -jar target/JavaTermProject-1.0.0.jar
 
 활성 버튼은 분홍색으로 표시하며 한 곡 반복에는 숫자 1을 표시한다. 재생 목록을 바꿔도 현재 반복/셔플 설정은 유지한다. 무료 60초 제한·광고·일시정지·로딩·오류에서는 반복이나 자동 넘김을 실행하지 않는다.
 
-## 음악 업로드
+## 제출용 Java 앱 음악 업로드
 
 오른쪽 위 **음악 업로드**를 누르고 MP3 파일을 선택한다. **곡 제목·아티스트·앨범명·앨범 유형·장르·발매일·곡 설명·작사·작곡·편곡은 모두 필수**다. 해당하지 않는 크레딧은 ‘해당 없음’으로 작성한다. 발매일은 실제 날짜를 `YYYY-MM-DD` 형식으로 입력한다. MP3는 100MB까지 지원하며 실제 디코딩으로 길이를 확인한다.
 
@@ -104,6 +112,8 @@ Swing 스타일은 `src/main/resources/theme/muse.properties`(FlatLaf)에서 관
 
 보고서 7~12쪽에는 실제 소스 행 번호와 함께 JDBC 연결·PreparedStatement·목록 CRUD·트랜잭션·필수값 검사·업로드 실패 정리·반복/셔플·재생 종료 처리를 설명했다. 이전 19~21쪽의 실행·검증·설치 안내를 제거하고 마지막 19쪽에는 완성한 결과물만 정리했다. 실행 방법은 이 README에서 확인한다.
 
-Java 17 + 실제 Oracle 테스트 32개가 통과했다. 웹 HTTP 검사 3개는 브라우저별 보관함 분리·CRUD·즐겨찾기·모의 구매·업로드·무료 60초 WAV·유료 MP3 범위 응답을 검증한다. 기존 임베드와 공식 재생 페이지 검사에서도 무료 약 60초 정지, 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 데이터만 정리한다.
+Java 17 + 실제 Oracle 테스트 32개가 통과했다(2026-11-30 제출용 Java/이전 로컬 웹 검증). 이전 로컬 웹 HTTP 검사 3개는 브라우저별 보관함 분리·CRUD·즐겨찾기·모의 구매·업로드·무료 60초 WAV·유료 MP3 범위 응답을 검증한다. 기존 임베드와 공식 재생 페이지 검사에서도 무료 약 60초 정지, 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 데이터만 정리한다.
+
+현재 공개 웹은 별도 `node --test hosting/cloud-api.test.mjs` 검사 5개로 SQL 기반 CRUD·수록 순서·보관함 분리·모의 결제·업로드 저장 차단을 검증한다. 현재 웹의 DB는 Oracle이 아니며 웹 업로드는 파일을 보내지 않는다.
 
 공식 구현 문서: [JCEF Maven](https://github.com/jcefmaven/jcefmaven), [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [플레이어 파라미터](https://developers.google.com/youtube/player_parameters).

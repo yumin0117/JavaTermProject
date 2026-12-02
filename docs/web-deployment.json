@@ -1,15 +1,43 @@
 {
-  "url": "https://muse-yumin-2601110285.yuminkim9815.chatgpt.site",
+  "url": "https://yumin0117.github.io/JavaTermProject/",
+  "apiUrl": "https://muse-yumin-2601110285.yuminkim9815.chatgpt.site",
   "projectId": "appgprj_6b0cdfb2c6c08191a218ff4893cc58b5",
-  "version": 1,
-  "sourceCommit": "0b4e4e8bdc58e3ba824704eb4fb5f50beed00a3f",
+  "version": 2,
+  "sourceCommit": "da1c31ee7c7a77edcae32d984d3bcb342de404c8",
   "deploymentStatus": "succeeded",
   "access": "public",
-  "backend": "Java 17 HTTP server + JDBC + Oracle XE",
-  "oracleTables": 17,
-  "visitorIdentity": "Separate browser-cookie profiles, no initial login screen",
-  "tests": {"total": 32, "failures": 0, "errors": 0},
-  "availability": "Oracle host PC, Java server and HTTPS connection must remain running; run-web.bat restores the connection without changing this URL.",
-  "privateFiles": ["config/db.properties", "config/web-gateway.properties", "config/web-profiles", "config/audio", ".runtime"],
-  "verified": "2026-11-30"
+  "frontend": "GitHub Pages: main /docs",
+  "backend": "Cloudflare Worker + D1; independent of local Java and Oracle",
+  "cloudServiceTables": 7,
+  "localServerRequired": false,
+  "oracleSynchronization": false,
+  "webUpload": {
+    "databaseStored": false,
+    "fileSentToServer": false,
+    "lifetime": "Current browser tab only; cleared on refresh or tab close"
+  },
+  "javaSubmission": {
+    "database": "Oracle XE via JDBC",
+    "tables": 17,
+    "uploadsStored": true
+  },
+  "visitorIdentity": "Per-browser anonymous bearer token; SHA-256 hash stored in cloud DB",
+  "tests": {
+    "javaOracleHistorical": {
+      "date": "2026-11-30",
+      "passed": 32
+    },
+    "cloudSqlApi": {
+      "date": "2026-12-02",
+      "passed": 5
+    }
+  },
+  "privateFiles": [
+    "config/db.properties",
+    "config/web-gateway.properties",
+    "config/web-profiles",
+    "config/audio",
+    ".runtime"
+  ],
+  "verified": "2026-12-02"
 }

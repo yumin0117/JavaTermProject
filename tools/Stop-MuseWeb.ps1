@@ -13,4 +13,4 @@ if (Test-Path -LiteralPath $serverPidFile) {
     $running=Get-CimInstance Win32_Process -Filter "ProcessId=$serverId" -ErrorAction SilentlyContinue
     if ($running -and $running.Name -eq 'javaw.exe' -and $running.CommandLine -match 'kr\.ac\.yumin\.playlist\.web\.WebApp') {Stop-Process -Id $serverId}
 }
-Write-Host 'muse 공개 음악 서버를 종료했습니다.'
+Write-Host '이전 로컬 음악 서버를 종료했습니다. 공개 클라우드 웹은 계속 사용할 수 있습니다.'
