@@ -1,4 +1,3 @@
--- Melon TOP100 metadata extension. Original rows and keys are preserved.
 SET DEFINE OFF;
 DECLARE
   n NUMBER;

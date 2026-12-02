@@ -1,4 +1,3 @@
--- Additive extension: music catalog, album facts, song credits, member favorites.
 SET DEFINE OFF;
 DECLARE
   n NUMBER;
@@ -49,5 +48,13 @@ BEGIN
     CONSTRAINT fk_fav_song FOREIGN KEY(song_id) REFERENCES SONG(song_id))'; END IF;
 END;
 /
-MERGE INTO MUSIC_CATALOG d USING(SELECT song_id,melon_song_id,cover_url FROM MELON_CHART_ENTRY WHERE chart_at=(SELECT MAX(chart_at) FROM MELON_CHART)) x ON(d.song_id=x.song_id) WHEN NOT MATCHED THEN INSERT(song_id,melon_song_id,cover_url) VALUES(x.song_id,x.melon_song_id,x.cover_url);
+
+MERGE INTO MUSIC_CATALOG d
+USING(SELECT song_id,
+    melon_song_id,
+    cover_url FROM MELON_CHART_ENTRY WHERE chart_at=(SELECT MAX(chart_at) FROM MELON_CHART)) x
+ON(d.song_id=x.song_id)
+WHEN NOT MATCHED THEN
+    INSERT(song_id,melon_song_id,cover_url)
+    VALUES(x.song_id,x.melon_song_id,x.cover_url);
 COMMIT;

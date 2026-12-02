@@ -1,4 +1,3 @@
--- Preserve previous songs and user playlist/favorite references when replacing public catalog entries.
 SET DEFINE OFF;
 DECLARE
   n NUMBER;

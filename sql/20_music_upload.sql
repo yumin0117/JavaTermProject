@@ -1,4 +1,3 @@
--- Private music uploads. Existing catalog and original sample rows are preserved.
 SET DEFINE OFF;
 DECLARE
   n NUMBER;

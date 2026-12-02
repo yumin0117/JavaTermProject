@@ -1,5 +1,3 @@
--- 기존 데이터 보존. 프로그램을 모두 종료한 상태에서 최초 한 번 실행합니다.
--- 기존 시퀀스가 있으면 변경하지 않습니다. MAX는 최초 초기화에만 사용합니다.
 SET SERVEROUTPUT ON;
 DECLARE
   v_exists NUMBER;

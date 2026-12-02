@@ -1,4 +1,3 @@
--- Official YouTube playback links only. No audio files or streaming URLs are extracted.
 SET DEFINE OFF;
 DECLARE
   n NUMBER;
@@ -18,5 +17,12 @@ BEGIN
     CONSTRAINT ck_video_status CHECK(match_status IN (''SEARCH'',''METADATA'',''PLAYABLE'',''UNAVAILABLE'')))'; END IF;
 END;
 /
-MERGE INTO SONG_VIDEO d USING(SELECT s.song_id,s.title||' '||(SELECT LISTAGG(a.artist_name,' ') WITHIN GROUP(ORDER BY a.artist_id) FROM SONG_ARTIST sa JOIN ARTIST a ON a.artist_id=sa.artist_id WHERE sa.song_id=s.song_id)||' official music video' q FROM SONG s JOIN MUSIC_CATALOG cat ON cat.song_id=s.song_id) x ON(d.song_id=x.song_id) WHEN NOT MATCHED THEN INSERT(song_id,search_query) VALUES(x.song_id,x.q);
+
+MERGE INTO SONG_VIDEO d
+USING(SELECT s.song_id,
+    s.title||' '||(SELECT LISTAGG(a.artist_name,' ') WITHIN GROUP(ORDER BY a.artist_id) FROM SONG_ARTIST sa JOIN ARTIST a ON a.artist_id=sa.artist_id WHERE sa.song_id=s.song_id)||' official music video' q FROM SONG s JOIN MUSIC_CATALOG cat ON cat.song_id=s.song_id) x
+ON(d.song_id=x.song_id)
+WHEN NOT MATCHED THEN
+    INSERT(song_id,search_query)
+    VALUES(x.song_id,x.q);
 COMMIT;
