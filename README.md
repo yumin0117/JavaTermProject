@@ -97,23 +97,4 @@ java -jar target/JavaTermProject-1.0.0.jar
 
 기존 7개 테이블과 원본 예시 30건을 유지하고 총 17개 테이블로 확장했다. 앨범 정보는 ALBUM_INFO/SONG_DETAIL/SONG_CREDIT, 별은 SONG_FAVORITE, 개인 목록은 PLAYLIST/PLAYLIST_SONG, 모의 결제는 MEMBERSHIP_ORDER에서 읽는다. 연결 테이블과 외래키·복합 기본키·트랜잭션·PreparedStatement를 사용한다.
 
-Swing 스타일은 `src/main/resources/theme/muse.properties`(FlatLaf)에서 관리한다. 예전 MP3 엔진과 권한 정책은 검증용 CC0 쇼팽 4곡으로 유지하며 기본 150곡에는 섞지 않는다. [음원 출처](docs/음원출처.md)
-
-## 제출 자료와 검증
-
-[교수님 요구사항 및 CRUD 사용 위치](docs/과제요구사항점검.md). **표지는 예시처럼 배치하고 제목·본인 Git 주소·교과목명·담당교수명·학과·학년·학번·성명을 모두 작성했다. 학번은 2601110285, 성명은 김유민이다.**
-
-- `docs/기말보고서_2601110285_김유민.pdf`: 표지·목차를 포함한 19쪽 보고서. 1장 개요, 2장 E-R 설계, 3장 JDBC와 실제 주요 코드 설명, 4장 실행 화면, 5장 최종 결과물
-- `docs/design/er-final.svg`: 최종 17개 테이블 E-R 설계
-- `sql/21_upload_schema_sqldeveloper_export.sql`: SQL Developer 내보내기 마법사로 생성한 현재 17개 테이블 DDL 원문
-- `sql/22_full_setup.sql`: 빈 스키마에서 SQL Developer F5로 실행하는 통합 설치 SQL. 21번 원문의 생략된 종료 구분자와 별개로, 기존 설치 SQL 13개를 순서대로 합쳐 테이블과 공개 음악·영상 정보를 구성한다. 현재 DB에는 재실행하지 않는다.
-- `sql/11_library_facts_snapshot.sql`, `sql/14_youtube_links.sql`: 공개 음악 정보·영상 연결 재현 SQL
-- `docs/전체소스코드.md`, `docs/검증결과.md`, `docs/테스트순서.md`
-
-보고서 7~12쪽에는 실제 소스 행 번호와 함께 JDBC 연결·PreparedStatement·목록 CRUD·트랜잭션·필수값 검사·업로드 실패 정리·반복/셔플·재생 종료 처리를 설명했다. 이전 19~21쪽의 실행·검증·설치 안내를 제거하고 마지막 19쪽에는 완성한 결과물만 정리했다. 실행 방법은 이 README에서 확인한다.
-
-Java 17 + 실제 Oracle 테스트 32개가 통과했다(2026-11-30 제출용 Java/이전 로컬 웹 검증). 이전 로컬 웹 HTTP 검사 3개는 브라우저별 보관함 분리·CRUD·즐겨찾기·모의 구매·업로드·무료 60초 WAV·유료 MP3 범위 응답을 검증한다. 기존 임베드와 공식 재생 페이지 검사에서도 무료 약 60초 정지, 모의 구매 후 62초 이후 재생, 취소 후 제한 복귀를 확인했다. 테스트는 임시 데이터만 정리한다.
-
 현재 공개 웹은 별도 `node --test hosting/cloud-api.test.mjs` 검사 5개로 SQL 기반 CRUD·수록 순서·보관함 분리·모의 결제·업로드 저장 차단을 검증한다. 현재 웹의 DB는 Oracle이 아니며 웹 업로드는 파일을 보내지 않는다.
-
-공식 구현 문서: [JCEF Maven](https://github.com/jcefmaven/jcefmaven), [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [플레이어 파라미터](https://developers.google.com/youtube/player_parameters).
