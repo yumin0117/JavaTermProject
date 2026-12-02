@@ -4,6 +4,8 @@ Java 17 · Swing · Oracle JDBC · 앱 안에서 재생하는 공식 영상 · �
 
 [공개 저장소](https://github.com/yumin0117/JavaTermProject)
 
+[주석 없는 Oracle 통합 SQL — sql.sql](sql.sql): 들여쓰기와 줄바꿈을 정리한 전체 설치 파일. 빈 Oracle 스키마에서 SQL Developer F5로 실행한다.
+
 ## 크롬 웹 바로가기
 
 ### [muse 공개 웹 실행하기](https://yumin0117.github.io/JavaTermProject/)
